@@ -8,6 +8,7 @@ import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data/banco_dados_local.dart';
+import 'services/database_download.dart';
 import 'models/esp32_telemetry.dart';
 import 'models/entrada_log.dart';
 import 'models/frame_can.dart';
@@ -798,6 +799,12 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         onLoadCanFrames: widget.bancoDados.listarFramesCan,
         onUpdateLog: atualizarLog,
         onDeleteLog: excluirLog,
+        onExportDatabase: kIsWeb
+            ? () async {
+                final bytes = await widget.bancoDados.exportarBanco();
+                await baixarArquivoBanco(bytes, 'carnalyzer.db');
+              }
+            : null,
       ),
       const PaginaSobre(),
     ];
@@ -2257,6 +2264,7 @@ class PaginaLogs extends StatefulWidget {
   final Future<List<FrameCan>> Function(int logId)? onLoadCanFrames;
   final Future<void> Function(EntradaLog log) onUpdateLog;
   final Future<bool> Function(EntradaLog log) onDeleteLog;
+  final Future<void> Function()? onExportDatabase;
 
   const PaginaLogs({
     super.key,
@@ -2265,6 +2273,7 @@ class PaginaLogs extends StatefulWidget {
     this.onLoadCanFrames,
     required this.onUpdateLog,
     required this.onDeleteLog,
+    this.onExportDatabase,
   });
 
   @override
@@ -2276,7 +2285,30 @@ class _PaginaLogsState extends State<PaginaLogs> {
   List<FrameTelemetria> _selectedFrames = const [];
   List<FrameCan> _selectedCanFrames = const [];
   bool _isLoadingFrames = false;
+  bool _isExportingDatabase = false;
   String? _frameLoadError;
+
+  Future<void> _exportarBanco() async {
+    final exportDatabase = widget.onExportDatabase;
+    if (exportDatabase == null || _isExportingDatabase) return;
+
+    setState(() => _isExportingDatabase = true);
+    try {
+      await exportDatabase();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Banco SQLite baixado com sucesso.')),
+      );
+    } on Exception catch (error, stackTrace) {
+      debugPrint('Não foi possível exportar o banco SQLite: $error\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Não foi possível exportar o banco: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isExportingDatabase = false);
+    }
+  }
 
   @override
   void didUpdateWidget(covariant PaginaLogs oldWidget) {
@@ -2339,7 +2371,8 @@ class _PaginaLogsState extends State<PaginaLogs> {
     setState(() {
       selectedIndex = index;
       _selectedFrames = const [];
-      _isLoadingFrames = log.id != null &&
+      _isLoadingFrames =
+          log.id != null &&
           (widget.onLoadFrames != null || widget.onLoadCanFrames != null);
       _frameLoadError = null;
     });
@@ -2565,6 +2598,27 @@ class _PaginaLogsState extends State<PaginaLogs> {
                 ),
               ),
             ),
+            if (widget.onExportDatabase != null) ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _isExportingDatabase ? null : _exportarBanco,
+                  icon: _isExportingDatabase
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_outlined),
+                  label: Text(
+                    _isExportingDatabase
+                        ? 'Preparando banco...'
+                        : 'Baixar banco SQLite (.db)',
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             if (logRows.isEmpty)
               Center(
@@ -2823,10 +2877,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
                           if (_selectedCanFrames.isEmpty)
                             Text(
                               'Nenhum frame CAN recebido nesta gravação.',
-                              style: TextStyle(
-                                color: mutedColor,
-                                fontSize: 10,
-                              ),
+                              style: TextStyle(color: mutedColor, fontSize: 10),
                             )
                           else
                             SingleChildScrollView(
@@ -2837,61 +2888,127 @@ class _PaginaLogsState extends State<PaginaLogs> {
                                 headingRowColor: WidgetStatePropertyAll(
                                   buttonColor.withValues(alpha: .12),
                                 ),
-                                columns: [
-                                  'Horário',
-                                  'ID',
-                                  'Tipo',
-                                  'RTR',
-                                  'DLC',
-                                  'Dados (hex)',
-                                ]
-                                    .map(
-                                      (label) => DataColumn(
-                                        label: Text(
-                                          label,
-                                          style: TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w800,
-                                            color: textColor,
+                                columns:
+                                    [
+                                          'Horário',
+                                          'ID',
+                                          'Tipo',
+                                          'RTR',
+                                          'DLC',
+                                          'Dados (hex)',
+                                        ]
+                                        .map(
+                                          (label) => DataColumn(
+                                            label: Text(
+                                              label,
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w800,
+                                                color: textColor,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
+                                        )
+                                        .toList(),
                                 rows: _selectedCanFrames
                                     .map(
                                       (frame) => DataRow(
-                                        cells: [
-                                          frame.capturedAt
-                                              .toLocal()
-                                              .toString()
-                                              .split('.')
-                                              .first,
-                                          frame.formattedCanId,
-                                          frame.extended ? 'Estendido' : 'Padrão',
-                                          frame.remoteRequest ? 'Sim' : 'Não',
-                                          frame.dlc.toString(),
-                                          frame.dataHex.isEmpty
-                                              ? '—'
-                                              : frame.dataHex,
-                                        ]
-                                            .map(
-                                              (value) => DataCell(
-                                                Text(
-                                                  value,
-                                                  style: TextStyle(
-                                                    color: textColor,
-                                                    fontSize: 9,
+                                        cells:
+                                            [
+                                                  frame.capturedAt
+                                                      .toLocal()
+                                                      .toString()
+                                                      .split('.')
+                                                      .first,
+                                                  frame.formattedCanId,
+                                                  frame.extended
+                                                      ? 'Estendido'
+                                                      : 'Padrão',
+                                                  frame.remoteRequest
+                                                      ? 'Sim'
+                                                      : 'Não',
+                                                  frame.dlc.toString(),
+                                                  frame.dataHex.isEmpty
+                                                      ? '—'
+                                                      : frame.dataHex,
+                                                ]
+                                                .map(
+                                                  (value) => DataCell(
+                                                    Text(
+                                                      value,
+                                                      style: TextStyle(
+                                                        color: textColor,
+                                                        fontSize: 9,
+                                                      ),
+                                                    ),
                                                   ),
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
+                                                )
+                                                .toList(),
                                       ),
                                     )
                                     .toList(),
                               ),
                             ),
+                          const SizedBox(height: 14),
+                          Material(
+                            color: surfaceColor2,
+                            borderRadius: BorderRadius.circular(8),
+                            clipBehavior: Clip.antiAlias,
+                            child: ExpansionTile(
+                              tilePadding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              title: Text(
+                                'Ver dados persistidos (JSON)',
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: SelectableText(
+                                    const JsonEncoder.withIndent('  ')
+                                        .convert({
+                                          'logs': [
+                                            {
+                                              'id': widget
+                                                  .logs[selectedIndex!]
+                                                  .id,
+                                              ...widget
+                                                  .logs[selectedIndex!]
+                                                  .toMap(),
+                                            },
+                                          ],
+                                          'log_frames': _selectedFrames
+                                              .map(
+                                                (frame) => {
+                                                  'id': frame.id,
+                                                  ...frame.toMap(),
+                                                },
+                                              )
+                                              .toList(),
+                                          'can_frames': _selectedCanFrames
+                                              .map(
+                                                (frame) => {
+                                                  'id': frame.id,
+                                                  ...frame.toMap(),
+                                                },
+                                              )
+                                              .toList(),
+                                        }),
+                                    style: TextStyle(
+                                      color: textColor,
+                                      fontSize: 10,
+                                      fontFamily: 'monospace',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),

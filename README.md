@@ -84,9 +84,9 @@ ORDER BY captured_at;
 
 No Android, o arquivo é `carnalyzer.db` na pasta privada de bancos de dados
 do app (`data/data/com.example.carnalyzer/databases/`). Copie-o pelo Device
-Explorer do Android Studio e abra a cópia com DB Browser for SQLite. No Web,
-o SQLite usa IndexedDB do navegador, não um arquivo `.db` diretamente
-acessível.
+Explorer do Android Studio e abra a cópia com DB Browser for SQLite. No Web, o
+SQLite continua persistido no IndexedDB; use **Baixar banco SQLite (.db)** na
+tela **Logs** para baixar uma cópia e abri-la no DB Browser for SQLite.
 
 Para reconstruir os arquivos de suporte do SQLite Web após atualizar os
 pacotes:

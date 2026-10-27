@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/entrada_log.dart';
@@ -52,6 +53,28 @@ class BancoDadosLocal {
       },
     );
     return BancoDadosLocal._(database);
+  }
+
+  Future<Uint8List> exportarBanco() async {
+    final snapshotPath = p.join(
+      await databaseFactory.getDatabasesPath(),
+      'carnalyzer-export-${DateTime.now().microsecondsSinceEpoch}.db',
+    );
+    try {
+      await _database.execute("VACUUM INTO '$snapshotPath'");
+      final bytes = await databaseFactory.readDatabaseBytes(snapshotPath);
+      const sqliteHeader = 'SQLite format 3\u0000';
+      if (bytes.length < sqliteHeader.length ||
+          String.fromCharCodes(bytes.take(sqliteHeader.length)) !=
+              sqliteHeader) {
+        throw const FormatException(
+          'O arquivo exportado não contém um banco SQLite válido.',
+        );
+      }
+      return bytes;
+    } finally {
+      await databaseFactory.deleteDatabase(snapshotPath);
+    }
   }
 
   static Future<void> _createSchema(DatabaseExecutor db) async {
