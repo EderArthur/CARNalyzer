@@ -90,7 +90,7 @@ void loop() {
   const float batteryVoltage = 13.8 + (sample % 5) * 0.1;
   sample++;
 
-  String payload = "{\"speedKmh\":" + String(speedKmh, 1) +
+  String payload = "{\"type\":\"telemetry\",\"source\":\"simulation\",\"speedKmh\":" + String(speedKmh, 1) +
                    ",\"rpm\":" + String(rpm) +
                    ",\"odometerKm\":" + String(odometerKm, 2) +
                    ",\"coolantTempC\":" + String(coolantTempC, 1) +

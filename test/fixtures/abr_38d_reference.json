@@ -1,0 +1,162 @@
+{
+  "messages": 2792488,
+  "durationSeconds": 665.7289702892303,
+  "target": "ABR_38D.VITESSE_VEHICULE_ROUES",
+  "id": "0x38D",
+  "channels": {
+    "1": 16644,
+    "0": 16644
+  },
+  "availabilityFlags": {
+    "1": 33288
+  },
+  "validSamples": 33288,
+  "minKmh": 0.0,
+  "maxKmh": 146.70000000000002,
+  "samples": [
+    {
+      "seconds": 350.008248,
+      "channel": 0,
+      "canId": 909,
+      "data": "1CE6335EA6AD1500",
+      "speedKmh": 73.98,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 352.008224,
+      "channel": 0,
+      "canId": 909,
+      "data": "14D834D7A4C21500",
+      "speedKmh": 53.36,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 356.008166,
+      "channel": 1,
+      "canId": 909,
+      "data": "10343754A7051500",
+      "speedKmh": 41.480000000000004,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 360.008102,
+      "channel": 1,
+      "canId": 909,
+      "data": "16223962A64E1500",
+      "speedKmh": 56.660000000000004,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 364.008047,
+      "channel": 1,
+      "canId": 909,
+      "data": "1C503B33E78E1500",
+      "speedKmh": 72.48,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 368.008068,
+      "channel": 0,
+      "canId": 909,
+      "data": "1E603E3DCBC81500",
+      "speedKmh": 77.76,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 372.008105,
+      "channel": 0,
+      "canId": 909,
+      "data": "304F428CCC091500",
+      "speedKmh": 123.67,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 376.007856,
+      "channel": 0,
+      "canId": 909,
+      "data": "2C1447F391431500",
+      "speedKmh": 112.84,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 380.007873,
+      "channel": 0,
+      "canId": 909,
+      "data": "28074C3FCC8E1500",
+      "speedKmh": 102.47,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 384.008012,
+      "channel": 1,
+      "canId": 909,
+      "data": "2985510999CC1500",
+      "speedKmh": 106.29,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 388.007674,
+      "channel": 0,
+      "canId": 909,
+      "data": "23245562A6041500",
+      "speedKmh": 89.96000000000001,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 392.007612,
+      "channel": 0,
+      "canId": 909,
+      "data": "1D035944A4481500",
+      "speedKmh": 74.27,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 396.00755,
+      "channel": 0,
+      "canId": 909,
+      "data": "18335CADA5831500",
+      "speedKmh": 61.95,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 400.007489,
+      "channel": 0,
+      "canId": 909,
+      "data": "13D25F99A7CB1500",
+      "speedKmh": 50.74,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 404.007519,
+      "channel": 0,
+      "canId": 909,
+      "data": "0FCE6215A7091500",
+      "speedKmh": 40.46,
+      "availability": 1,
+      "valid": true
+    },
+    {
+      "seconds": 408.007398,
+      "channel": 1,
+      "canId": 909,
+      "data": "0A0963E6994B1500",
+      "speedKmh": 25.69,
+      "availability": 1,
+      "valid": true
+    }
+  ]
+}

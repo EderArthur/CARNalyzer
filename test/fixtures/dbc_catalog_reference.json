@@ -1,0 +1,1729 @@
+[
+  {
+    "id": 114,
+    "extended": false,
+    "data": "0200000000",
+    "values": {
+      "ECM_BCM_IMMO_LID": 2,
+      "ETAT_IMMO_CALCULATR": 0
+    }
+  },
+  {
+    "id": 749,
+    "extended": false,
+    "data": "7C01B017007004",
+    "values": {
+      "CHKSUM_FRAME_4B_2ED": 7,
+      "CPT_PROCESS_4B_2ED": 12,
+      "FAULT_PULS_CNT_FL": 0,
+      "PULS_CNT_WHEEL_FL": 27,
+      "FAULT_PULS_CNT_FR": 0,
+      "PULS_CNT_WHEEL_FR": 23,
+      "FAULT_PULS_CNT_RL": 0,
+      "PULS_CNT_WHEEL_RL": 7,
+      "FAULT_PULS_CNT_RR": 0,
+      "PULS_CNT_WHEEL_RR": 4
+    }
+  },
+  {
+    "id": 969,
+    "extended": false,
+    "data": "000004BF00000000",
+    "values": {
+      "C2000": -100,
+      "GMP_TRANS_STS": 2,
+      "CHKSUM_TRME_DYN_V2_3C9": 11,
+      "CPT_PROCESS_4B_V2_3C9": 15,
+      "DMD_DESACT_ADEC_RAMP": 0,
+      "REGIME_ENT_BOITE_ETENDU": 0,
+      "CPLE_PERTE_BVA": 0,
+      "TAUX_CONV_CPLE_GMP": 0.0
+    }
+  },
+  {
+    "id": 520,
+    "extended": false,
+    "data": "00002C00022D322D",
+    "values": {
+      "REGIME_MOTEUR": 0.0,
+      "COUPLE_REEL": -12,
+      "VOLONTE_COND": 0.0,
+      "REQ_CHARGE_MOT": 0,
+      "DIAG_MUX_ON_PWT": 0,
+      "FIGEAGE_PERTURB_CPLE": 0,
+      "CPLE_MT_INCERTAINS": 0,
+      "ETAT_RVV_LVV": 0,
+      "CONTACT_FREIN2": 1,
+      "AC_OUT": 0,
+      "CPLE_POT_APR_TRT": -10,
+      "CPLE_ANTICIPE": 0,
+      "CPLE_COND_APR_TRT": -10
+    }
+  },
+  {
+    "id": 1101,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "VITESSE_VEH_ROUES_AV": 0.0,
+      "VITESSE_ROUE_ARG": 0.0,
+      "VITESSE_ROUE_ARD": 0.0,
+      "REGIME_MOYEN_ROUES_AV": 0.0
+    }
+  },
+  {
+    "id": 1161,
+    "extended": false,
+    "data": "00000085038B0000",
+    "values": {
+      "POS_LEVIER_BV_AFFICH": 0,
+      "DEFAUT_ETAT_BV": 0,
+      "PROG_BV_SELECT": 0,
+      "CHGT_RAP_REFUSE": 0,
+      "RC01_PERMANENT_SYNTHESE_BV": 0,
+      "REQ_GMV_BV": 0,
+      "INTERDICTION_DEMA": 0,
+      "CMD_RESET_MIL_ON_BV": 0,
+      "DMD_ALLUM_MIL_GUS_BV": 0,
+      "DMD_ALLUMAGE_MIL_DEFAUTS_BV": 0,
+      "TEMP_HUILE_BV": 93,
+      "DDE_APPUI_FREIN": 0,
+      "ETAT_BV_DYN": 0,
+      "TAUX_CONV_CPLE_ETENDU": 10.07,
+      "IND_SPORT_GMP_PRCT": 0
+    }
+  },
+  {
+    "id": 968,
+    "extended": false,
+    "data": "0400",
+    "values": {
+      "DDE_OUV_CDT": 0,
+      "ARRET_MOT_EN_COURS": 0,
+      "PREPA_REDEM_CMM": 0
+    }
+  },
+  {
+    "id": 1128,
+    "extended": false,
+    "data": "0008400130830000",
+    "values": {
+      "ETAT_DEMARREUR": 0,
+      "CONTACT_FREIN2_INC": 0,
+      "PROTECTION_DEMARREUR": 0,
+      "ETAT_DAMP_CMM": 0,
+      "ETAT_GAP": 0,
+      "BESOIN_NIVEAU_CARB": 0,
+      "TRANSIT_TURBO_CRS": 0,
+      "DEFAUT_CMM": 0,
+      "ETAT_AUTORISATION_DEM": 2,
+      "ETAT_CDT_VHL": 0,
+      "DMD_ACT_CONS_SEEM": 1,
+      "PRESSION_SURAL": 0,
+      "ETAT_PROD": 0,
+      "NIV_PROD_GEN": 0,
+      "CNS_U_REG_ALTERN": 12.5,
+      "DEFAUT_PROD": 0,
+      "DMD_REL_R1": 0,
+      "DMD_REL_R2": 0,
+      "DMD_REL_R3": 0,
+      "AUTORISATION_RAMPAGE": 1,
+      "AUTOR_CMM_DAE": 0,
+      "ETAT_FEE": 3,
+      "DELEST_SECU_MOT_NIV1": 0,
+      "DMD_LEST_PROD_EE": 0,
+      "REQ_LAMPE_DEF_VIDE": 0,
+      "DDE_DELEST_STTA": 0,
+      "IMMINENCE_STOP_MTH": 0,
+      "ELEC_CONSUM_CLASS": 0
+    }
+  },
+  {
+    "id": 1293,
+    "extended": false,
+    "data": "0000030002738CFA",
+    "values": {
+      "REQ_LAMPE_DEF_REF": 0,
+      "RESERVE_50D_1": 0,
+      "REGUL_ABR": 0,
+      "FNCT_AAFD_UC_FREIN": 0,
+      "REGUL_REF": 0,
+      "RESERVE_50D_3": 0,
+      "ALRT_LIQU_FREIN": 0,
+      "REQ_LAMPE_DEF_ABR": 0,
+      "DEFAUT_CMPT_TOPS_ARG": 0,
+      "CPT_TOP_ARG": 3,
+      "DEFAUT_CMPT_TOPS_ARD": 0,
+      "CPT_TOP_ARD": 2,
+      "TENSION_BATTERIE_UCFREIN": 12.75,
+      "FNCT_SFU_UC_FREIN": 1,
+      "DEFAUT_GEE_UCFREIN": 0,
+      "BES_FREIN_STT": 0,
+      "RESERVE_50D_2": 3,
+      "REQ_LAMPE_DEF_ASST_FREIN": 0,
+      "ESP_DECONNECTE_REQ": 0,
+      "CPT_PROCESS_4B_50D": 15,
+      "CHKSUM_TRME_DAT_UC_FREIN": 10
+    }
+  },
+  {
+    "id": 880,
+    "extended": false,
+    "data": "00210064030A0065",
+    "values": {
+      "GBX_GEAR_REQ_2": 0,
+      "BRK_SYS_ROLLER_BENCH_MODE": 0,
+      "SLI_WARNING_VISUAL": 0,
+      "LDP_STATE": 1,
+      "LDW_STATE": 0,
+      "SLI_STATUS": 1,
+      "SLI_MAIN_SIGN1": 0,
+      "FA_ETAT_FA": 3,
+      "DAA3_STATUS": 1,
+      "ACOUSTIC_WARNING": 0,
+      "SLI_SPEED_LIMIT_UNIT": 0,
+      "VRU_AEB_BRAKE_STATUS": 0,
+      "VRU_WARN_STATUS": 0,
+      "CIU_WARN_STATUS": 0,
+      "CIU_AEB_BRAKE_STATUS": 0,
+      "LDP_WARNING_VISUAL_TEXT": 3,
+      "LDW_WARNING_VISUAL_TT": 0,
+      "LDW_LDP_SIDE_INFO": 0,
+      "MFCM_OP_STATE": 2,
+      "AEBS_SW_LED_STATUS": 1,
+      "STEERWHL_HOLD_BY_DRV": 0,
+      "FAULT_INDICATION_STATUS": 0,
+      "LDP_WARNING_VISUAL_TT": 0,
+      "FCW_AEB_FAULT_STATUS": 0,
+      "SLI_WARNING_ACOUSTIC": 0,
+      "CHKSUM_FRAME_370": 6,
+      "CPT_PROCESS_4B_370": 5
+    }
+  },
+  {
+    "id": 1090,
+    "extended": false,
+    "data": "B3430300000004EB",
+    "values": {
+      "NIV_DELESTAGE_SEV_LOAD2": 1,
+      "KEY_POS": 1,
+      "NIV_DELESTAGE_SEV_LOAD3": 1,
+      "EVAP_SENSOR_FAULT": 0,
+      "NIV_DELESTAGE_SEV_LOAD4": 1,
+      "NIV_DELESTAGE_SEV_LOAD5": 1,
+      "EVAP_SENSOR_VALUE": 27,
+      "BCCM_BLOWER_RELAY_STS": 0,
+      "REAR_DEFOGGER_RELAY_STAT": 0,
+      "BCM_MASTER_WARNING_LIGHT": 1,
+      "NIV_DELESTAGE_SEV_LOAD1": 1,
+      "FRONT_FLAP_STATE": 0,
+      "ODO_BCM_FBK_RESET": 0,
+      "TYPE_DIR": 2,
+      "DOOR_AUTOLOCK_STATUS": 0,
+      "CHKSUM_TRAME_4B_442": 14,
+      "CPT_PROCESS_4B_442": 11
+    }
+  },
+  {
+    "id": 1453,
+    "extended": false,
+    "data": "00000000",
+    "values": {
+      "OBD_MONITOR_WSS_RL_SCP": 0,
+      "OBD_MONITOR_WSS_RL_SCG": 0,
+      "OBD_MONITOR_WSS_RL_OC": 0,
+      "OBD_MONITOR_WSS_RL_OORL": 0,
+      "OBD_MONITOR_WSS_RL_OORH": 0,
+      "RESERVE_5AD_1": 0,
+      "OBD_MONITOR_WSS_RR_SCP": 0,
+      "OBD_MONITOR_WSS_RR_SCG": 0,
+      "OBD_MONITOR_WSS_RR_OC": 0,
+      "OBD_MONITOR_WSS_RR_OORL": 0,
+      "OBD_MONITOR_WSS_RR_OORH": 0,
+      "RESERVE_5AD_2": 0,
+      "OBD_MONITOR_WSS_FR_SCP": 0,
+      "OBD_MONITOR_WSS_FR_SCG": 0,
+      "OBD_MONITOR_WSS_FR_OC": 0,
+      "OBD_MONITOR_WSS_FR_OORL": 0,
+      "OBD_MONITOR_WSS_FR_OORH": 0,
+      "RESERVE_5AD_3": 0,
+      "OBD_MONITOR_WSS_FL_SCP": 0,
+      "OBD_MONITOR_WSS_FL_SCG": 0,
+      "OBD_MONITOR_WSS_FL_OC": 0,
+      "OBD_MONITOR_WSS_FL_OORL": 0,
+      "OBD_MONITOR_WSS_FL_OORH": 0,
+      "RESERVE_5AD_4": 0,
+      "OBD_MONITOR_ESC_INT_FAIL": 0,
+      "RESERVE_5AD_5": 0
+    }
+  },
+  {
+    "id": 744,
+    "extended": false,
+    "data": "3200000000000000",
+    "values": {
+      "CNS_POT_CPLE_ROUE_GMP_ABS": 0,
+      "POS_ACCEL_COND_GMP": 0.0,
+      "CNS_RAP_GMP_MAX": 0,
+      "CNS_RAP_GMP_MIN": 0,
+      "STS_PIL_TRANS_GMP": 0,
+      "CTRL_CPLE_GMP_ACT": 0,
+      "ECM_LHOM_CVT": 0,
+      "ETAT_MT_STT": 0,
+      "CPT_PROCESS_4B_2E8": 0,
+      "CHKSUM_TRAME_4B_2E8": 0
+    }
+  },
+  {
+    "id": 809,
+    "extended": false,
+    "data": "0850000000",
+    "values": {
+      "CHKSUM_TRME_DYN_BV_329": 0,
+      "CPT_PROCESS_4B_BV_329": 8,
+      "AUTOR_STOP_BV": 0,
+      "DMD_REDEM_BV": 1,
+      "DEFAUT_STT_BV": 0,
+      "AUTOR_REDEM_BV": 1,
+      "DIRECT_ENTRY_STS": 0
+    }
+  },
+  {
+    "id": 841,
+    "extended": false,
+    "data": "0CFE00A0FEA0C000",
+    "values": {
+      "TORQUE_CONVERTER_STO_CVT": 0,
+      "ETAT_TRANS_CPLE": 0,
+      "TYPE_SIP": 3,
+      "ETAT_TRAINEE_BVA": 0,
+      "CNS_CPLE_REQ_BV": 408,
+      "TYPE_RELANCE_REGIME": 0,
+      "REGUL_REGIM_DEMAND": 0,
+      "INH_CHGT_CPR_CLIM": 0,
+      "ETAT_CONVERT_BVA": 0,
+      "PHASE_CHGT_ETAT_CDT": 0,
+      "CHGT_RAP_EN_COURS": 0,
+      "RAP_CIBLE_BVA": 10,
+      "POS_LEVIER_BV": 0,
+      "CPLE_MAX_ADM_BV": 408,
+      "RAP_BV_ENGAGE_MECA": 10,
+      "ETAT_DEMUL": 0,
+      "ETAT_COUPLAGE": 0,
+      "CHKSUM_TRME_DYN_V2_349": 12,
+      "CPT_PROCESS_4B_V2_349": 0,
+      "CNS_REGUL_REGIM": 750
+    }
+  },
+  {
+    "id": 973,
+    "extended": false,
+    "data": "FFFDFFFF0B22C020",
+    "values": {
+      "ACCEL_LAT": -0.15000000000000002,
+      "VITESSE_LACET": -0.1,
+      "SITUATION_MU_SPLIT": 0,
+      "RESERVE_3CD_1": 0,
+      "CONTACT_FREIN3_HS": 0,
+      "RESERVE_3CD_3": 0,
+      "RESERVE_3CD_4": 1,
+      "INHIB_REDEM_EMOVE": 3,
+      "PRESSION_MAITRE_CYL": 0.6000000000000014,
+      "RESERVE_3CD_2": 0,
+      "FREINAGE_EN_COURS": 0,
+      "CHKSUM_TRAME_4B_3CD": 2,
+      "CPT_PROCESS_4B_3CD": 0
+    }
+  },
+  {
+    "id": 773,
+    "extended": false,
+    "data": "FFC600250D0030",
+    "values": {
+      "ANGLE_VOLANT": -5.800000000000001,
+      "VITESSE_ROT_VOL": 0,
+      "SENS_ROT_VOL": 0,
+      "CODE_DEFAUT_VOL": 4,
+      "TRIM_VOL": 1,
+      "CALIBRATION_VOL": 0,
+      "ETAT_CAPT_VOL": 1,
+      "CHKSUM_VOL": 0,
+      "CPT_PROCESS_4B_A_VOL": 13,
+      "VITESSE_ROT_VOL_OPTIMISE": 0,
+      "FLG_INIT_AVOL": 0,
+      "FLG_AVOL_ICN": 0
+    }
+  },
+  {
+    "id": 552,
+    "extended": false,
+    "data": "32000070FE032032",
+    "values": {
+      "FUEL_CUT_SIGNAL_CVT": 0,
+      "CPT_PROCESS_4B_228": 7,
+      "CHKSUM_TRME_DYN5_CMM": 0,
+      "AUTORISATION_RDT": 1
+    }
+  },
+  {
+    "id": 610,
+    "extended": false,
+    "data": "00",
+    "values": {
+      "ETAT_GMP_HYB": 0
+    }
+  },
+  {
+    "id": 811,
+    "extended": false,
+    "data": "0100000000000000",
+    "values": {
+      "DSG_LEARNING_STS": 1,
+      "SPORT_MODE_FEEDBACK": 0
+    }
+  },
+  {
+    "id": 845,
+    "extended": false,
+    "data": "002BFAFA00080020",
+    "values": {
+      "ESP_DECONNECTE": 0,
+      "REGUL_ESP": 0,
+      "DDE_LOI_BV_VDC": 0,
+      "REQ_LAMPE_DEF_ESP": 0,
+      "ASR_DECONNECTE": 0,
+      "TYPE_PIL_CPLE_ESP": 0,
+      "ETAT_ASR_PLUS": 1,
+      "FA_ETAT_DECEL": 1,
+      "RESERVE_34D_4": 0,
+      "CHGT_RAP_AUTORISE": 3,
+      "CNS_CPLE_STAT_ASR": 400,
+      "CNS_CPLE_DYN_ASR": 400,
+      "CNS_CPLE_MSR": -100,
+      "RESERVE_34D_5": 0,
+      "ETAT_FNCT_HILL_ASSIST": 0,
+      "RESERVE_34D_1": 0,
+      "CPT_PROCESS_4B_ESP": 8,
+      "REQ_LAMPE_REGUL_ASR_ESP": 0,
+      "RESERVE_34D_2": 0,
+      "REGUL_AFU": 0,
+      "REGUL_ESP_SEUL": 0,
+      "REGUL_MSR": 0,
+      "REGUL_ASR": 0,
+      "REGUL_BASR": 0,
+      "RESERVE_34D_3": 0,
+      "RESERVE_34D_6": 0,
+      "PENTE_STATIQUE": 2
+    }
+  },
+  {
+    "id": 941,
+    "extended": false,
+    "data": "0FFF800080000088",
+    "values": {
+      "ESTIM_EFF_FSE_ARD": 0,
+      "ESTIM_EFF_FSE_ARG": 0,
+      "RESERVE_3AD_02": 4300,
+      "RESERVE_3AD_03": 4350,
+      "RESERVE_3AD_2": 0,
+      "DDE_SNGL_APPUI_PDLE_FREIN": 0,
+      "RESERVE_3AD_01": 0,
+      "DDE_INHI_FNCT_RVV": 0,
+      "DDE_SNGL_APP_BOUTON_FSE": 0,
+      "DEFAUT_FNCT_EASY_MOVE": 0,
+      "RESERVE_3AD_3": 0,
+      "ETAT_MODE_SRRGE_AUTO": 0,
+      "RESERVE_3AD_1": 0,
+      "ETAT_FNCT_FREIN_STATION": 0,
+      "ACCEL_LONGI_CALIB": 0.0,
+      "ETAT_FNCT_FREIN_STATION_IHM": 0,
+      "DEFAUT_EPB": 0,
+      "ETAT_BOUTON_FSE": 0,
+      "RESERVE_3AD_4": 0,
+      "REVEIL_AFFICHAGE_FSE": 0,
+      "ALRT_VOY_ROUGE_FSE": 0,
+      "CPT_PROCESS_4B_EASY_MOVE_ESP": 8,
+      "CHKSUM_TRME_DYN_EASY_MOVE_ESP": 8
+    }
+  },
+  {
+    "id": 690,
+    "extended": false,
+    "data": "100000",
+    "values": {
+      "ETAT_MT": 1,
+      "DIAG_MUX_ON_PWT": 0
+    }
+  },
+  {
+    "id": 840,
+    "extended": false,
+    "data": "F03A8837D1012405",
+    "values": {
+      "RAP_ENGAGE_CALCULE": 15,
+      "ETAT_ECM_DYN": 0,
+      "SOUTIEN_GENE_ELECT": 0,
+      "EAU_GAZOLE": 0,
+      "CPLE_COND_AVT_TRT": 16,
+      "PRESSION_REFRI_2": 1606,
+      "COUPLE_RESISTANT": 10,
+      "CONS_SOUL_PUIS_COMP": 6,
+      "CONT_EMBR_ECM": 2,
+      "ETAT_CNS_ASR_MSR": 0,
+      "ACQ_ASR_MSR": 1,
+      "MODES_DEGRADES_MT": 0,
+      "ETAT_MT": 1,
+      "DELEST_SECU_MOT_NIV2": 0,
+      "CONTACT_OBD": 0,
+      "SYNCHRO_DC_GLOBAL": 1,
+      "ETAT_REALISATION_WUC": 0,
+      "REQ_MIL_CLNGNT": 0,
+      "REQ_MIL_FIXE": 1,
+      "PRES_DEF_OBD_SIGNALE_SUR_MIL": 0,
+      "BES_PREP_MOT": 0,
+      "DDE_MODE_BV_MET": 0,
+      "AUTORIS_DECOL_BV": 0,
+      "ETAT_CONS_APPL_GMV": 10
+    }
+  },
+  {
+    "id": 1037,
+    "extended": false,
+    "data": "001A002C00180028",
+    "values": {
+      "DEFAUT_CMPT_TOPS_AVG": 0,
+      "CPT_TOP_14B_AVG": 13,
+      "DEFAUT_CMPT_TOPS_AVD": 0,
+      "CPT_TOP_14B_AVD": 11,
+      "DEFAUT_CMPT_TOPS_ARG": 0,
+      "CPT_TOP_14B_ARG": 3,
+      "DEFAUT_CMPT_TOPS_ARD": 0,
+      "CPT_TOP_14B_ARD": 2,
+      "CPT_PROCESS_4B_TOP": 8
+    }
+  },
+  {
+    "id": 753,
+    "extended": false,
+    "data": "0001000001080040",
+    "values": {
+      "BAR_SECT_RIGHT_FPAS": 0,
+      "BAR_SECT_CENTER_LEFT_FPAS": 0,
+      "FPAS_ACTIVATION_STATUS": 0,
+      "BAR_SECT_LEFT_RPAS": 0,
+      "BAR_SECT_CENTER_LEFT_RPAS": 0,
+      "RPAS_ACTIVATION_STATUS": 1,
+      "BAR_SECT_RIGHT_RPAS": 0,
+      "BAR_SECT_LEFT_FPAS": 0,
+      "BSD_ACTIVATION_STATUS": 0,
+      "RPAS_CHIME_REQ": 0,
+      "FPAS_CHIME_REQ": 0,
+      "KEY_BAT_LOW": 0,
+      "BSD_SAFETY_STATUS": 0,
+      "BAR_SECT_CENTER_RIGHT_RPAS": 0,
+      "BAR_SECT_CENTER_RIGHT_FPAS": 0,
+      "FPAS_CAL_STATUS": 1,
+      "RPAS_CAL_STATUS": 1
+    }
+  },
+  {
+    "id": 909,
+    "extended": false,
+    "data": "00000001AFC74600",
+    "values": {
+      "VITESSE_VEHICULE_ROUES": 0.0,
+      "DISTANCE_ROUES": 0.1,
+      "ACCEL_LONGI_ROUES": 0.0,
+      "CPT_PROCESS_4B_38D": 12,
+      "CHKSUM_TRME_DYN_UC_FREIN": 7,
+      "REQ_LAMPE_WARNING": 0,
+      "AUTOR_ARRET_HILL_STT": 1,
+      "SENS_ROULAGE": 0,
+      "VVH_INDISP": 1,
+      "VHL_MVT": 2,
+      "RESERVE_38D_1": 0
+    }
+  },
+  {
+    "id": 781,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "VITESSE_ROUE_AVG_NF": 0.0,
+      "VITESSE_ROUE_AVD_NF": 0.0,
+      "VITESSE_ROUE_ARG_NF": 0.0,
+      "VITESSE_ROUE_ARD_NF": 0.0
+    }
+  },
+  {
+    "id": 1010,
+    "extended": false,
+    "data": "00E9000400000000",
+    "values": {
+      "TRAILER_DETECTION": 0,
+      "BRK_MODE_STATE": 0,
+      "INTERDICTION_ZEV_HAB_HYB": 0,
+      "DMD_DELEST_EASYMOVE": 0,
+      "DMD_DELEST_ABS_ESP": 0,
+      "CHKSUM_TRAME_4B_3F2": 14,
+      "CPT_PROCESS_4B_3F2": 9,
+      "DMD_DELEST_DA": 2,
+      "ACPK_VAL_REQUEST_BSI": 0
+    }
+  },
+  {
+    "id": 1294,
+    "extended": false,
+    "data": "300080020000FF0B",
+    "values": {
+      "CHKSUM_CONS_RVV_LVV": 3,
+      "DEF_IDENT_HAB": 0,
+      "ETAT_EMB_COMP": 0,
+      "CNS_CONT_GMV_CLIM": 0,
+      "DDE_REDEM_MOT_HAB": 2,
+      "NIV_DELESTAGE_SEV": 0,
+      "INTERD_ARRET_HAB": 0,
+      "PRES_COND": 1,
+      "PUISS_MECA_CLIM": 0,
+      "DEM_RAL_HAB": 0,
+      "CONS_LIM_VITESSE_VEH": 255,
+      "DDE_ACTIVATION_RVV_ACC": 0,
+      "TYPE_REGUL_LONGI": 0,
+      "DDE_ACTIVATION_LVV": 0,
+      "CPT_TRAME_BSI": 11
+    }
+  },
+  {
+    "id": 1077,
+    "extended": false,
+    "data": "FFFFFFFFFFFFFFFF",
+    "values": {
+      "VIS_1": 255,
+      "VIS_2": 255,
+      "VIS_3": 255,
+      "VIS_4": 255,
+      "VIS_5": 255,
+      "VIS_6": 255,
+      "VIS_7": 255,
+      "VIS_8": 255
+    }
+  },
+  {
+    "id": 1390,
+    "extended": false,
+    "data": "80000000C20000",
+    "values": {
+      "LUMINOSITE": 8,
+      "ETAT_JN": 0,
+      "ATT_DIAG_FREIN_APPUYE": 0,
+      "CONSIGNE_GMP_DYN": 0,
+      "ATT_DIAG_FREIN_RELACHE": 0,
+      "CT_FREIN1_HS_RELACHE": 0,
+      "CT_FREIN1_HS_APPUYE": 0,
+      "CT_FREIN2_HS_RELACHE": 0,
+      "CT_FREIN2_HS_APPUYE": 0,
+      "CPT_PROCESS_4B_56E": 12,
+      "CHKSUM_FRAME_4B_56E": 2,
+      "CAB_FREEWHEELING_AUTH": 0,
+      "ROLLER_BENCH_MODE_REQ": 0
+    }
+  },
+  {
+    "id": 1933,
+    "extended": false,
+    "data": "3800000000000000",
+    "values": {
+      "DTC_REGISTRED": 0,
+      "ECU_ELEC_STATE_RCD": 3,
+      "RCD_LINE_STATE": 1,
+      "RESERVE_78D_1": 0,
+      "RESERVE_78D_2": 0,
+      "DISPLAY_BY_EPB_WUP_STATE": 0,
+      "VHL_SPEED_WUP_STATE": 0,
+      "PB_STATE_REQ_WUP_STATE": 0
+    }
+  },
+  {
+    "id": 850,
+    "extended": false,
+    "data": "014080002100108C",
+    "values": {
+      "DRV_INFO_POSITION_LAMP": 0,
+      "DRV_INFO_HIGH_BEAM": 0,
+      "DRV_INFO_LOW_BEAM": 0,
+      "DRV_INFO_FRONT_FOG": 0,
+      "DRV_INFO_REAR_FOG": 0,
+      "DRV_INFO_BRK_LMP_LEFT": 1,
+      "DRV_INFO_CHMS_LMP": 1,
+      "SHIFT_TO_P_OR_N_ALERT": 0,
+      "DRV_INFO_AUTO_HIGH_BEAM": 0,
+      "DRV_INFO_TURN_RIGHT_LEFT": 0,
+      "DOOR_AJAR_STATUS": 1,
+      "SERVICE_REMAINDER": 0,
+      "INFO_CMDM_MODE_VHL": 0,
+      "SHIFT_TO_P_ALERT": 0,
+      "FPAS_REVSRSING_SAFETY_STATUS": 0,
+      "RPAS_REVSRSING_SAFETY_STATUS": 0,
+      "SERVICE_TT": 0,
+      "AUTO_WIPER_STATUS": 0,
+      "DRV_INFO_BONNET": 0,
+      "LDW_CHIME_ACTIVATION_REQUEST": 0,
+      "LKA_SWITCH_POSITION": 0,
+      "FORGOTTEN_KEY_ALERT": 0,
+      "INFO_BATT_MODE_ECO": 0,
+      "DRV_INFO_BRK_LMP_RIGHT": 1,
+      "PWC_CHIME_REQ": 0,
+      "CSM_RIGHT_TRIP_SWITCH": 0,
+      "PEPS_KEY_STATUS": 1,
+      "MENU_OK_SWITCH": 0,
+      "NAV_UP_SWITCH": 0,
+      "NAV_DOWN_SWITCH": 0,
+      "PRESS_CLUTCH_INDICATION": 0,
+      "PRESS_BRAKE_INDICATION": 0,
+      "LV_BATT_CHRG_WARN": 0,
+      "SLI_OVERSPEED_ALERT": 1,
+      "BSD_CHIME_REQ": 0,
+      "START_PEDAL_PRESSED_MAINT_REQ": 0,
+      "AUTO_HIGH_BEAM_FAILURE": 0,
+      "CHKSUM_TRAME_4B_352": 8,
+      "CPT_PROCESS_4B_352": 12
+    }
+  },
+  {
+    "id": 1024,
+    "extended": false,
+    "data": "003EA040FCFC1041",
+    "values": {
+      "EFCMNT_PDLE_ACCEL": 0.0,
+      "DYN_SLOPE_ACCURACY": 0,
+      "ROW3_RR_BELT_STATUS": 1,
+      "ROW3_RL_BELT_STATUS": 1,
+      "ETAT_IND_DSG": 7,
+      "PERTE_COM": 0,
+      "DMD_MENU_PRIVACY_MODE_REM": 2,
+      "DYN_SLOPE_VALUE": 2,
+      "emergency_shut_off_CAN_signal": 0,
+      "IHM_INHIB": 2,
+      "XCALL_STATUS": 0,
+      "CS_PARAM_VHL_MOBILITY": 0,
+      "ETAT_IND_ROUE_ARD": 7,
+      "ETAT_IND_ROUE_ARG": 7,
+      "DEFAILLANCE_CPO_COND": 0,
+      "ETAT_IND_ROUE_AVD": 7,
+      "ETAT_IND_ROUE_AVG": 7,
+      "ETAT_GMP_DYN": 0,
+      "BRK_ASSIST_GMP_LAMP_REQ": 1,
+      "FMH_STS": 0,
+      "CHKSUM_FRAME_400": 4,
+      "CPT_PROCESS_4B_400": 1
+    }
+  },
+  {
+    "id": 1042,
+    "extended": false,
+    "data": "200000010000181B",
+    "values": {
+      "ACTIVATION_DYN": 0,
+      "CONTACT_FREIN1": 1,
+      "CONTACT_FREIN_PRK": 0,
+      "MARCHE_AR_TCUM": 0,
+      "PUSH_BV_MANUEL": 0,
+      "CONTACT_FREIN1_HS": 0,
+      "LV_LIMIT_REQ": 0,
+      "DDE_CHAUF_HAB": 0,
+      "DDE_MES_HUILE_MOT": 0,
+      "COND_DIAG_FREIN": 0,
+      "REQ_DECON_ASR_ESP": 0,
+      "INFO_PALETTE_TCU": 0,
+      "PUSH_BV_SPORT": 0,
+      "PUSH_BV_NEIGE": 0,
+      "GBX_EPB_COMMAND": 0,
+      "ABPL_CODE_EPLU_LEARN_REQ": 0,
+      "DIAG_MINI_CARB": 0,
+      "MINI_CARB": 1,
+      "ABPL_EPLU_PAIRING_TYPE": 0,
+      "COOLING_WAKEUP": 0,
+      "ETAT_TOIT_OUVRANT": 0,
+      "DRV_INFO_BOOT": 0,
+      "REAR_RIGHT_DOOR_INFO": 0,
+      "REAR_LEFT_DOOR_INFO": 0,
+      "CO_DRIVER_DOOR_INFO": 1,
+      "DRIVER_DOOR_INFO": 1,
+      "BCCM_CHKSUM_412": 1,
+      "BCCM_PROCESS_COUNTER_412": 11
+    }
+  },
+  {
+    "id": 1006,
+    "extended": false,
+    "data": "00000000",
+    "values": {
+      "CCE_MEAP_POWER_SUPPLY_WAKEUP": 0,
+      "TRACTION_BATT_DISCH_WAKEUP": 0
+    }
+  },
+  {
+    "id": 849,
+    "extended": false,
+    "data": "46041700000000C4",
+    "values": {
+      "AIRBAG_WARNING": 2,
+      "CO_DRV_OCCUPANT_DET": 0,
+      "CRASH_AIRBAG": 6,
+      "DRVR_SEAT_BELT": 0,
+      "CO_DRVR_OCC_SEAT_BELT": 0,
+      "DRVR_CODRVR_SEAT_BELT_WARN": 1,
+      "ROW2_RR_SEAT_BELT_INDICATION": 0,
+      "ROW2_RL_SEAT_BELT_INDICATION": 0,
+      "ROW2_RC_SEAT_BELT_INDICATION": 0,
+      "ROW3_RR_SEAT_BELT_INDICATION": 0,
+      "ROW3_RL_SEAT_BELT_INDICATION": 0,
+      "PAS_AIRBAG_DEACT": 2,
+      "ROW2_RL_OCC_SEAT_BELT": 1,
+      "ROW2_RR_OCC_SEAT_BELT": 1,
+      "ROW2_RC_OCC_SEAT_BELT": 1,
+      "ROW3_RL_OCC_SEAT_BELT": 0,
+      "ROW3_RR_OCC_SEAT_BELT": 0,
+      "CO_DRV_SEAT_BELT_INDICATION": 0,
+      "DRV_SEAT_BELT_TYPE_INDICATION": 0,
+      "CHKSUM_TRAME_4B_351": 12,
+      "CPT_PROCESS_4B_351": 4
+    }
+  },
+  {
+    "id": 952,
+    "extended": false,
+    "data": "0000CDFFCDCD0000",
+    "values": {
+      "CPLMT1_REGIME_MOTEUR": 0,
+      "CPLMT1_COUPLE_REEL": 205,
+      "CPLMT1_VOLONTE_COND": 255,
+      "CPLMT1_CPL_POT_AP_TR": 205,
+      "CPLMT1_CPL_CND_AP_TR": 205,
+      "CPT_PROCESS_4B_3B8": 0,
+      "COASTING_STATE": 0
+    }
+  },
+  {
+    "id": 1080,
+    "extended": false,
+    "data": "3A4B320000000000",
+    "values": {
+      "CPLE_MINI": 16,
+      "REGIME_CPLE_MAX": 3000,
+      "INDICE_PERFO": 100
+    }
+  },
+  {
+    "id": 1426,
+    "extended": false,
+    "data": "FECAAC0BFC114A97",
+    "values": {
+      "ETAT_CHARGE_BATTERIE": 254,
+      "TEMP_BATT": 71.0,
+      "BCCM_CHKSUM_592": 10,
+      "BCCM_PROCESS_COUNTER_592": 12,
+      "U_BATT_BECB": 12.67,
+      "DMD_CHANGEMENT_ETAT_STT": 1,
+      "DMD_RESET_DSGI": 0,
+      "CALIBRE_IBATT": 1,
+      "IBATT2": -9.049999999999983
+    }
+  },
+  {
+    "id": 1416,
+    "extended": false,
+    "data": "FE000000003D0018",
+    "values": {
+      "NIV_HUILE_MOT": 762,
+      "IHM_CLIGNO_ECO": 0,
+      "IHM_DMD_DEBRAYAGE": 0,
+      "ETAT_CMDE_POMPE_EAU": 0,
+      "DMD_NEUTRE_GSI": 0,
+      "ALRT_PRESS_HUILE": 0,
+      "VALEUR_CHARGE_CALCULEE": 0.0,
+      "DEFAUT_ECM_SFT": 0,
+      "PRESSION_ATMO": 910,
+      "ETAT_FONCTION_STT": 1,
+      "SYNCHRO_STOP_DIFF": 0,
+      "MODE_FONC_MOT": 0,
+      "RAP_CIBLE_TRANSMIS": 0,
+      "SENS_CHGMT_RAP": 3
+    }
+  },
+  {
+    "id": 1400,
+    "extended": false,
+    "data": "0117000002000000",
+    "values": {
+      "ABS_THROTTLE_POS_1": 18.039360000000002,
+      "SYNCHRO_OBD_COND": 0,
+      "SYNCHRO_IGNITION_CYCLE": 0
+    }
+  },
+  {
+    "id": 1226,
+    "extended": false,
+    "data": "00000000D0F12800",
+    "values": {
+      "FATC_eCOMP_RPM_REQ": 0,
+      "STEERING_HEAT_SWITCH": 0,
+      "FATC_MAX_AC": 0,
+      "FATC_HEATER_REQ": 0,
+      "FATC_AC_REQ": 0,
+      "DR_SEAT_HEATER_REQ": 0,
+      "CO_DR_SEAT_HEATER_REQ": 0,
+      "STEERING_HEAT_REQ": 0,
+      "FRONT_WINDSHIELD_HEATER_REQ": 0,
+      "FATC_REAR_DEFROST_REQ": 0,
+      "FATC_SERVICE_LMP_REQ": 0,
+      "BLOWER_SPEED": 0,
+      "FRONT_WINDSHIELD_HEATER_SWITCH": 0,
+      "FATC_BLOWER_STS": 3,
+      "HVAC_EVAPO_SETPOINT_FATC": 4.0,
+      "FATC_SET_TEMPERATURE": 20.0,
+      "FATC_CABIN_TEMPERATURE": 34.0,
+      "FATC_CPTC_TRG_PWR_REQ": 0
+    }
+  },
+  {
+    "id": 296,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "FEUX_POS": 0,
+      "ON_CMB": 0
+    }
+  },
+  {
+    "id": 1074,
+    "extended": false,
+    "data": "8110000000003D02",
+    "values": {
+      "REVEIL_PRINCIPAL": 2,
+      "eBCCM_REM_UNLOCK_WAKEUP": 0,
+      "REVEIL_ANTICIPATION_ADC": 0,
+      "MUX_432": 0,
+      "eBCM_INFO_REQUEST_PARTIAL_WAKEUP": 0,
+      "SEV_DEM": 1,
+      "BCCM_CHKSUM_432": 0,
+      "DDE_DEM_IMPULSIONNEL": 0,
+      "HADC_ENABLE_REQ": 0,
+      "BCCM_PROCESS_COUNTER_432": 0,
+      "STOP_DELAYED_HMI_WAKEUP": 0,
+      "PRECOND_ELEC_WAKEUP": 0,
+      "BCCM_CHARGE_REQUEST": 0,
+      "BCM_LONG_PARK_WAKEUP": 0,
+      "REVEIL_VVH_UCFREIN": 0,
+      "REVEIL_PREPA_DEM_MOT": 0,
+      "REVEIL_MES_HUILE_MOT": 0,
+      "REVEIL_DDE_ETAT_FSE": 0,
+      "REVEIL_POST_VENTIL_MOT": 0,
+      "STATUT_DMD_DEM": 0,
+      "POS_SHUNT_JDD": 1,
+      "CDE_APC_JDD": 3,
+      "CDE_ACC_JDD": 1,
+      "ETAT_PRINCIP_SEV": 1,
+      "ETAT_RESEAU_ELEC": 0,
+      "BCM_PRK_COOLING_WAKEUP": 0,
+      "VOLONTE_DEM_GENE": 2
+    }
+  },
+  {
+    "id": 752,
+    "extended": false,
+    "data": "8572BC00B1000032",
+    "values": {
+      "BSD_STATUS": 1,
+      "FCT_PRIVACY_MODE": 0,
+      "REQ_VOL_CTRL": 0,
+      "AUTO_EPB_ACT_STATUS": 0,
+      "AUTO_REAR_WIPER_CRU": 1,
+      "AEBS_REQ": 1,
+      "DMD_RESET_DSGI": 0,
+      "AUTO_FOLDING_REQ": 1,
+      "SLI_OVERSPEED_ALERT": 1,
+      "MINI_CARB": 1,
+      "DIAG_MINI_CARB": 0,
+      "RESISTANCE_JAUGE_CARB": 350,
+      "INFO_NIV_CARB": 0.0,
+      "HBA_REQ": 0,
+      "CHKSUM_TRAME_4B_2F0": 11,
+      "CPT_PROCESS_4B_2F0": 1,
+      "ODO_CLUSTER": 50
+    }
+  },
+  {
+    "id": 1285,
+    "extended": false,
+    "data": "0560",
+    "values": {
+      "AFSTS_CVT": 12.3,
+      "SPORT_MODE_STS_CVT": 0
+    }
+  },
+  {
+    "id": 1160,
+    "extended": false,
+    "data": "870000001886FF74",
+    "values": {
+      "TEMP_EAU_MOT": 95,
+      "CONSO_CARBURANT": 0,
+      "CNS_REGUL_RALENTI": 0,
+      "RATES_COMBUSTION": 0,
+      "DEFAUT_RVV_LVV": 0,
+      "ALRT_TEMP_EAU": 0,
+      "REQ_LAMPE_MIL": 0,
+      "DEM_EN_COURS": 0,
+      "TYPE_INFO_CONSO_CARB": 0,
+      "DMD_GMP_CLIGNO_STOP_SVCE": 3,
+      "ETAT_GESTION_CLIM": 0,
+      "COUP_CLIM_SECU": 0,
+      "TEMP_HUILE_MOT": 94,
+      "PRESSION_REFRI": 6375,
+      "TEMP_AIR_MOT": 76
+    }
+  },
+  {
+    "id": 1554,
+    "extended": false,
+    "data": "0020000000000010",
+    "values": {
+      "MODE_CONF_VEH": 2,
+      "INFO_NIV_CARB": 0.0,
+      "CONFIG_VHL": 4
+    }
+  },
+  {
+    "id": 1278,
+    "extended": false,
+    "data": "2B000100",
+    "values": {
+      "CHKSUM_TRAME_4B_4FE": 2,
+      "CPT_PROCESS_4B_4FE": 11,
+      "POS_MONOSTABLE_LEVER": 0,
+      "DEFAUT_ESM": 0,
+      "SHIFT_LOCK_FAILSTS_CVT": 0,
+      "PRND_FAILSTS_CVT": 0,
+      "SHIFT_LEVER_FAILSTS_CVT": 0,
+      "TIPTRONIC_REQUEST_CVT": 0,
+      "TIP_FAILSTS_CVT": 0
+    }
+  },
+  {
+    "id": 864,
+    "extended": false,
+    "data": "0000000000C00000",
+    "values": {
+      "DRIVER_SIDE_SUNLOAD_SENSOR": 0,
+      "BCCM_PRECOND_ACTV_REQ": 0,
+      "REAR_DEFOGGER_LED_STATUS": 0,
+      "FRONT_DEFOGGER_LED_STATUS": 0,
+      "AC_LED_STS": 0,
+      "PREC_TEMP": 0.0,
+      "CODRIVER_SIDESUNLOAD_SENSOR": 0,
+      "AUTO_ON_PC": 0,
+      "BCM_BLOWER_AUTHORISATION": 0,
+      "NIV_DELESTAGE_SEV_LOAD6": 0,
+      "WIPER_STATUS": 6,
+      "FATC_WAKEUP": 0,
+      "NIVEAU_PENURIE_ENERGIE": 0
+    }
+  },
+  {
+    "id": 1266,
+    "extended": false,
+    "data": "F683FFA00089A80A",
+    "values": {
+      "VALEUR_SOC_ETENDUE": 98.60000000000001,
+      "STATUS_SOC": 3,
+      "BAT_RES_INT_ESTIM": 10.22,
+      "TEMP_BATT_STATUS": 0,
+      "BAT_UBATT_CO_ESTIM": 11.0,
+      "BAT_RINT_RIPPLE": 15.700000000000001,
+      "BAT_RINT_RIPPLE_ST": 2,
+      "BCCM_CHKSUM_4F2": 0,
+      "BCCM_PROCESS_COUNTER_4F2": 10
+    }
+  },
+  {
+    "id": 1272,
+    "extended": false,
+    "data": "0000B90000000000",
+    "values": {
+      "CHKSUM_TRAME_4B_4F8": 11,
+      "CPT_PROCESS_4B_4F8": 9,
+      "PEM_POWER_STATE": 0,
+      "THERM_ENG_POWER_STATE": 0,
+      "REDUCE_POWER_EBS_REQ": 0,
+      "HV_BATT_DISCH_REQ": 0
+    }
+  },
+  {
+    "id": 1304,
+    "extended": false,
+    "data": "7F80000000000000",
+    "values": {
+      "PWT_COMBINED_POWER": 0,
+      "PWT_ROLLER_BENCH_MODE": 0
+    }
+  },
+  {
+    "id": 868,
+    "extended": false,
+    "data": "2400000000002000",
+    "values": {
+      "FLSH_CALIB_ERROR": 0,
+      "IVI_Language_SELECTION": 36
+    }
+  },
+  {
+    "id": 1362,
+    "extended": false,
+    "data": "00003C05000032FE",
+    "values": {
+      "CPT_TEMPOREL": 1536.5,
+      "KILOMETRAGE": 50,
+      "COMPTEUR_RAZ_GCT": 254
+    }
+  },
+  {
+    "id": 1358,
+    "extended": false,
+    "data": "0000000001F40000",
+    "values": {
+      "KM_TOTAL": 50.0,
+      "NIV_CRB": 0
+    }
+  },
+  {
+    "id": 853,
+    "extended": false,
+    "data": "00E00000000000AA",
+    "values": {
+      "EPS_FAULT": 7,
+      "EPS_CHKSUM_355": 10,
+      "EPS_PROCESS_COUNTER_355": 10
+    }
+  },
+  {
+    "id": 1040,
+    "extended": false,
+    "data": "0024FFFF40000000",
+    "values": {
+      "DRV_CLUSTER_SPEED": 0,
+      "UNITE_DISTANCE": 0,
+      "AMBIENT_LIGHT_REQ": 0,
+      "MINC": 1,
+      "P_TEM_LED_BAS_NIV_BATT": 0,
+      "REQ_DECON_ASR": 0,
+      "FCT_ILV_ILV": 1,
+      "AUTONOMIE": 65535,
+      "DAA_FUNCT_SELECT_STATUS": 0,
+      "DAA_RESET_DS": 1,
+      "DETECT_DRV_CHANGE_ENABLE": 0
+    }
+  },
+  {
+    "id": 1394,
+    "extended": false,
+    "data": "0080FFC00010FC00",
+    "values": {
+      "CONFIG_VHL": 4,
+      "BAT_DEFAUT_I_BIN": 0,
+      "BAT_DEFAUT_T_BIN": 0,
+      "BAT_DEFAUT_U_BIN": 0,
+      "BAT_U_PRED_REDEM": 20.46,
+      "BESOINS_GEI_CDB_1": 0,
+      "BESOINS_GEI_CDB_2": 16,
+      "BESOINS_GEI_CDB_3": 252
+    }
+  },
+  {
+    "id": 1173,
+    "extended": false,
+    "data": "FE0020004A000000",
+    "values": {
+      "CPLE_VOLANT": -0.5,
+      "DDE_REDEM_DA": 0,
+      "AUTOR_ARRET_MOT_DA": 1,
+      "CHKSUM_TRAME_4B_495": 4,
+      "CPT_PROCESS_4B_495": 10,
+      "REDUCE_CURRENT_STEER_STA": 0
+    }
+  },
+  {
+    "id": 986,
+    "extended": false,
+    "data": "0000FFF8000000",
+    "values": {
+      "TEMPS_TRAJET": 0,
+      "DIST_PARCOURUE_TRAJET": 8191
+    }
+  },
+  {
+    "id": 1535,
+    "extended": false,
+    "data": "00B2F00000000000",
+    "values": {
+      "ESCL_UNLOCK_REQ": 0,
+      "CHKSUM_TRAME_4B_5FF": 11,
+      "CPT_PROCESS_4B_5FF": 2,
+      "ETAT_DEFAUT_GMP_HYB": 15
+    }
+  },
+  {
+    "id": 1102,
+    "extended": false,
+    "data": "000000",
+    "values": {
+      "TEMP_SONDE_EVAPORATEUR_ADD": -40.0,
+      "HVAC_EVAPO_ADD_SETPOINT": 0.0,
+      "HVAC_HTR_CORE_ADD_SETPOINT": 0.0
+    }
+  },
+  {
+    "id": 360,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "CBAT_DEF": 0,
+      "GENE_DEF": 0
+    }
+  },
+  {
+    "id": 668,
+    "extended": false,
+    "data": "0000",
+    "values": {
+      "D_FEUX_ANTIBR_BSG": 0,
+      "D_CLIGNO_D_BSG": 0,
+      "D_CLIGNO_G_BSG": 0,
+      "D_FEUX_MAR_BSG": 0,
+      "D_ALIM_FEUX_STOP": 0,
+      "D_ALIM_FEUX_POS": 0
+    }
+  },
+  {
+    "id": 1295,
+    "extended": false,
+    "data": "0A2250",
+    "values": {
+      "BSG_STATES": 0,
+      "BSG_POWER": -20,
+      "SOC_LI": 37.0
+    }
+  },
+  {
+    "id": 865,
+    "extended": false,
+    "data": "0000000000002000",
+    "values": {
+      "PRES_PRIVACY_MODE": 1
+    }
+  },
+  {
+    "id": 530,
+    "extended": false,
+    "data": "15B4B48280000000",
+    "values": {
+      "DAY_MASTER": 2,
+      "MONTH_MASTER": 11,
+      "YEAR_MASTER": 2026,
+      "HOUR_MASTER": 11,
+      "MINUTE_MASTER": 18,
+      "SECOND_MASTER": 2,
+      "TIME_VALIDITY_CHECK": 1
+    }
+  },
+  {
+    "id": 1093,
+    "extended": false,
+    "data": "FFFFFF",
+    "values": {
+      "WMI_1": 255,
+      "WMI_2": 255,
+      "WMI_3": 255
+    }
+  },
+  {
+    "id": 1407,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "FATC_STOP_AUTHORIZATION": 0,
+      "FATC_RESTART_REQUEST": 0
+    }
+  },
+  {
+    "id": 1458,
+    "extended": false,
+    "data": "0000840000000000",
+    "values": {
+      "TEMP_AIR_EXT": 26.0,
+      "ETAT_INFO_EOBD_BCM": 0,
+      "RAZ_MAINT_OK": 0,
+      "DIAG_TEMP_AIR_EXT": 0
+    }
+  },
+  {
+    "id": 488,
+    "extended": false,
+    "data": "48000018008C0000",
+    "values": {
+      "PREPA_AR_EN_COURS": 1,
+      "CMD_MEAP": 0,
+      "POS_MEAP_SOFT": 1,
+      "TYPAGE_U_SEEM": 0,
+      "CPT_NBR_REDEM": 0,
+      "TEMP_CARB": -40,
+      "U_SEEM_REF": 12.0,
+      "K_U_SEEM": 0.0
+    }
+  },
+  {
+    "id": 1432,
+    "extended": false,
+    "data": "90000000000000",
+    "values": {
+      "ATMO_PRESSURE_HIGH_ALTI": 900,
+      "SIGN_IVC": 0,
+      "ELEC_MACHINE_NUMBER": 0,
+      "ALERT_NIV_EAU_MOT": 0
+    }
+  },
+  {
+    "id": 922,
+    "extended": false,
+    "data": "000000000FFFFCFF",
+    "values": {
+      "CONSO_MOY_TRAJ": 51.1,
+      "CONSO_MOY_ZEV_TRAJ": 51.1,
+      "RTAB_ZEV_RANGE_CHRG_RATE": 510
+    }
+  },
+  {
+    "id": 999,
+    "extended": false,
+    "data": "000FFE01F10000",
+    "values": {
+      "PICTO_CLE": 0,
+      "SIGN_MAINT": 0,
+      "SIGN_ECHEANCE": 0,
+      "NB_JOUR_MAINTENANCE": 4094,
+      "K_MAINT": 9940
+    }
+  },
+  {
+    "id": 566,
+    "extended": false,
+    "data": "0000000000400000",
+    "values": {
+      "ETAT_CPO_COND": 1
+    }
+  },
+  {
+    "id": 1234,
+    "extended": false,
+    "data": "394244",
+    "values": {
+      "WMI_1": 57,
+      "WMI_2": 66,
+      "WMI_3": 68
+    }
+  },
+  {
+    "id": 1960,
+    "extended": false,
+    "data": "D80264C0",
+    "values": {
+      "U_MAX_CNS": 16.0,
+      "U_MIN_CNS": 10.6,
+      "VAR_NEG_MAX_CNS": 2.0,
+      "VAR_POS_MAX_CNS": 2.0,
+      "AUTOR_STOP_MTH_EPS_STT": 0,
+      "DMD_REDEM_MTH_EPS_CMM": 0
+    }
+  },
+  {
+    "id": 1507,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "REMAINING_DIST_SPEED1": 0,
+      "ACTIVATE_SPEED_SECTIONS": 0,
+      "REMAINING_DIST_SPEED2": 0,
+      "REMAINING_DIST_SPEED3": 0,
+      "REMAINING_DIST_SPEED4": 0,
+      "REMAINING_DIST_SPEED5": 0,
+      "REMAINING_TIME": 0
+    }
+  },
+  {
+    "id": 1474,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "MAINT_CRITERIA": 0,
+      "SIGN_ECHEANCE_EVO": 0,
+      "DLINE_MAINT_WO_OIL_CHGE": 0
+    }
+  },
+  {
+    "id": 1170,
+    "extended": false,
+    "data": "333236315035",
+    "values": {
+      "VDS_1": 51,
+      "VDS_2": 50,
+      "VDS_3": 54,
+      "VDS_4": 49,
+      "VDS_5": 80,
+      "VDS_6": 53
+    }
+  },
+  {
+    "id": 1511,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "NIV_CRB": 0,
+      "FMH_REQ": 0,
+      "ODO_RESET": 0,
+      "CRU_AEE_RESET": 0,
+      "RESET_AEE_TRIP_A": 0,
+      "RESET_AEE_TRIP_B": 0,
+      "STOP": 0,
+      "SERVICE": 0,
+      "ESPACT": 0,
+      "DMD_ALLUM_AFIL": 0,
+      "DMD_ALLUMAGE_FA": 0,
+      "UNITE_TEMPERATURE": 0,
+      "UNITE_VOLUME": 0,
+      "UNITE_CONSO": 0,
+      "RAZM": 0,
+      "ETAT_MELAV": 0
+    }
+  },
+  {
+    "id": 1506,
+    "extended": false,
+    "data": "0000000100000000",
+    "values": {
+      "STDE_DRV_DYN_MODE_FDBK": 1,
+      "STDE_DRV_DYN_MODE_STATE": 0,
+      "STDE_DRV_ENGY_MODE_FDBK": 0,
+      "STDE_DRV_AXLE_MODE_FDBK": 0
+    }
+  },
+  {
+    "id": 1928,
+    "extended": false,
+    "data": "0100000000600000",
+    "values": {
+      "CODE_DEFAUT": 1,
+      "STATUS_CONFABSENT": 0,
+      "ETAT_ELECTR_UCE": 6,
+      "STATUS_REVEIL_PARTIEL_GMP": 0
+    }
+  },
+  {
+    "id": 1061,
+    "extended": false,
+    "data": "FFFFFFFFFFFF",
+    "values": {
+      "VDS_1": 255,
+      "VDS_2": 255,
+      "VDS_3": 255,
+      "VDS_4": 255,
+      "VDS_5": 255,
+      "VDS_6": 255
+    }
+  },
+  {
+    "id": 974,
+    "extended": false,
+    "data": "0000000001900000",
+    "values": {
+      "UNBALAST_GMV": 0,
+      "PRIO_CLIM_ECOMOD": 0,
+      "HVAC_EVAPO_UPSTREAM_AIR_TEMP": -40.0,
+      "HVAC_HTR_CORE_SETPOINT": 0.0,
+      "HVAC_EVAPO_SETPOINT": 0.0,
+      "TEMP_SONDE_EVAPORATEUR": 0.0,
+      "HVAC_BLOWER_FLOW": 0.0
+    }
+  },
+  {
+    "id": 1515,
+    "extended": false,
+    "data": "3800000000000000",
+    "values": {
+      "ECU_ELEC_STATE_APC": 3,
+      "APC_LINE_STATE": 1
+    }
+  },
+  {
+    "id": 1298,
+    "extended": false,
+    "data": "01000000",
+    "values": {
+      "STDE_DRV_DYN_MODE_REQ": 0,
+      "STDE_DRV_ENGY_MODE_REQ": 0,
+      "STDE_MODE_REQ_BIT_TGL": 0,
+      "CAB_TH_PRECOND_REQ": 1,
+      "STDE_DRV_AXLE_MODE_REQ": 0,
+      "VEHICLE_LOCK_STATE": 0,
+      "CAB_TH_PRECOND_TYPE_REQ": 0
+    }
+  },
+  {
+    "id": 1490,
+    "extended": false,
+    "data": "000000000000",
+    "values": {
+      "CMD_AVER_SON_VEH_SIL": 0,
+      "ETAT_MA": 0
+    }
+  },
+  {
+    "id": 1509,
+    "extended": false,
+    "data": "D640",
+    "values": {
+      "CHKSUM_TRAME_4B_5E5": 13,
+      "CPT_PROCESS_4B_5E5": 6,
+      "SHIFT_LEVER_LOCK_REQ_CVT": 0,
+      "SHIFT_LEVER_UNLOCK_REQ_CVT": 1
+    }
+  },
+  {
+    "id": 288,
+    "extended": false,
+    "data": "F000000000000000",
+    "values": {
+      "NUMERO_BLOC": 3,
+      "NB_BLOC": 3,
+      "ACCES_JDA": 0
+    }
+  },
+  {
+    "id": 104,
+    "extended": false,
+    "data": "0000000000000000",
+    "values": {
+      "DIST_TRAJINST_TOT_ZEVPCT": 0
+    }
+  },
+  {
+    "id": 1929,
+    "extended": false,
+    "data": "3800000000000000",
+    "values": {
+      "ECU_ELEC_STATE_APC": 3,
+      "APC_LINE_STATE": 1
+    }
+  },
+  {
+    "id": 1202,
+    "extended": false,
+    "data": "5659435230343734",
+    "values": {
+      "VIS_1": 86,
+      "VIS_2": 89,
+      "VIS_3": 67,
+      "VIS_4": 82,
+      "VIS_5": 48,
+      "VIS_6": 52,
+      "VIS_7": 55,
+      "VIS_8": 52
+    }
+  },
+  {
+    "id": 1937,
+    "extended": false,
+    "data": "0000000000400000",
+    "values": {
+      "CODE_DEFAUT": 0,
+      "ETAT_ELECTR_UCE": 4
+    }
+  },
+  {
+    "id": 1901,
+    "extended": false,
+    "data": "99D1628700003CEB",
+    "values": {
+      "NOMBRE_TRAMES": 2,
+      "NUMERO_TRAME": 1,
+      "ETAT_DTC": 1,
+      "RESERVE_76D_1": 0,
+      "TYPE_MESSAGE": 1,
+      "CODES_DEFAUT": 13722247,
+      "REFERENCE_HORAIRE": 1559.5
+    }
+  },
+  {
+    "id": 1375,
+    "extended": false,
+    "data": "00",
+    "values": {
+      "DATA_ACQ_JDD_BCM_2": 0
+    }
+  },
+  {
+    "id": 265,
+    "extended": false,
+    "data": "170030000306D70D",
+    "values": {
+      "VERSION_SYSTEME": 23,
+      "SUPPLIER_CODE_ZA": 48,
+      "VERSION_APPLI": 3,
+      "VERSION_SOFT": 6,
+      "EDITION_SOFT": 215,
+      "EDITION_CALIB": 13
+    }
+  },
+  {
+    "id": 274,
+    "extended": false,
+    "data": "260052000115010A",
+    "values": {
+      "VERSION_SYSTEME": 38,
+      "SUPPLIER_CODE_ZA": 82,
+      "VERSION_APPLI": 1,
+      "VERSION_SOFT": 21,
+      "EDITION_SOFT": 1,
+      "EDITION_CALIB": 10
+    }
+  },
+  {
+    "id": 146,
+    "extended": false,
+    "data": "00",
+    "values": {
+      "DIAG_INTEGRA_ELEC": 0,
+      "MODE_DIAG": 0,
+      "EFFAC_DEFAUT_DIAG": 0
+    }
+  },
+  {
+    "id": 1109,
+    "extended": false,
+    "data": "000032A000002000",
+    "values": {
+      "ODO_BCM": 50,
+      "CHKSUM_TRAME_455": 10,
+      "CPT_PROCESS_4B_V2_455": 2
+    }
+  },
+  {
+    "id": 1897,
+    "extended": false,
+    "data": "99C4158100000000",
+    "values": {
+      "NOMBRE_TRAMES_769": 2,
+      "NUMERO_TRAME_769": 1,
+      "ETAT_DTC_769": 1,
+      "TYPE_MESSAGE_769": 1,
+      "CODES_DEFAUT_769": 12850561,
+      "REFERENCE_HORAIRE_769": 0.0
+    }
+  },
+  {
+    "id": 1709,
+    "extended": false,
+    "data": "0210010000000000",
+    "values": {}
+  },
+  {
+    "id": 1418,
+    "extended": false,
+    "data": "06500100C8001400",
+    "values": {}
+  },
+  {
+    "id": 1860,
+    "extended": false,
+    "data": "0210010000000000",
+    "values": {}
+  },
+  {
+    "id": 2016,
+    "extended": false,
+    "data": "0210810000000000",
+    "values": {}
+  },
+  {
+    "id": 2024,
+    "extended": false,
+    "data": "0250810000000000",
+    "values": {}
+  },
+  {
+    "id": 1677,
+    "extended": false,
+    "data": "101562F18C383634",
+    "values": {}
+  },
+  {
+    "id": 168,
+    "extended": false,
+    "data": "040FBF77DF",
+    "values": {
+      "BCM_ECM_IMMO_LID": 4,
+      "KEY_32": 264206303
+    }
+  },
+  {
+    "id": 269,
+    "extended": false,
+    "data": "93020B1A15070309",
+    "values": {
+      "VERSION_SYSTEME": 147,
+      "VERS_DATE2_JOUR": 2,
+      "VERS_DATE2_MOIS": 11,
+      "VERS_DATE2_ANNEE": 26,
+      "VERSION_APPLI": 21,
+      "VERSION_SOFT": 7,
+      "EDITION_SOFT": 3,
+      "EDITION_CALIB": 9
+    }
+  },
+  {
+    "id": 298,
+    "extended": false,
+    "data": "0100B70001040000",
+    "values": {
+      "VERSION_SYSTEME": 1,
+      "SUPPLIER_CODE_ZA": 183,
+      "VERSION_APPLI": 1,
+      "VERSION_SOFT": 4,
+      "EDITION_SOFT": 0,
+      "EDITION_CALIB": 0
+    }
+  },
+  {
+    "id": 1673,
+    "extended": false,
+    "data": "075902CFD218810C",
+    "values": {}
+  },
+  {
+    "id": 1705,
+    "extended": false,
+    "data": "100B2E322BC2FF00",
+    "values": {}
+  },
+  {
+    "id": 1604,
+    "extended": false,
+    "data": "100B5902FFC10087",
+    "values": {}
+  },
+  {
+    "id": 1631,
+    "extended": false,
+    "data": "101B5902FFC40181",
+    "values": {}
+  }
+]

@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  cupertino_icons: ^1.0.9
   path: ^1.9.1
   shared_preferences: ^2.5.6
   sqflite: ^2.4.5
@@ -18,6 +19,8 @@ dependencies:
   universal_ble: ^3.1.2
   url_launcher: ^6.3.3
   web: ^1.1.1
+  archive: 4.5.2
+  file_picker: ^13.3.3
 
 dev_dependencies:
   flutter_test:
@@ -26,3 +29,6 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/dbc/vehicle.dbc
+    - assets/dbc/vehicle.catalog.json

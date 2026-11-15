@@ -46,7 +46,8 @@ class FrameCan {
         dataHex is! String ||
         (remoteRequest ? dataHex.isNotEmpty : dataHex.length != dlc * 2) ||
         !RegExp(r'^[0-9A-Fa-f]*$').hasMatch(dataHex) ||
-        (deviceTimestampMs != null && deviceTimestampMs is! int)) {
+        (deviceTimestampMs != null &&
+            (deviceTimestampMs is! int || deviceTimestampMs < 0))) {
       throw const FormatException('Frame CAN inválido ou incompleto.');
     }
 
@@ -108,16 +109,16 @@ class FrameCan {
   }
 
   Map<String, Object?> toMap() => {
-        'log_id': logId,
-        'captured_at': capturedAt.toUtc().toIso8601String(),
-        'can_id': canId,
-        'extended': extended ? 1 : 0,
-        'remote_request': remoteRequest ? 1 : 0,
-        'dlc': dlc,
-        'data_hex': dataHex,
-        'device_timestamp_ms': deviceTimestampMs,
-        'raw_payload': rawPayload,
-      };
+    'log_id': logId,
+    'captured_at': capturedAt.toUtc().toIso8601String(),
+    'can_id': canId,
+    'extended': extended ? 1 : 0,
+    'remote_request': remoteRequest ? 1 : 0,
+    'dlc': dlc,
+    'data_hex': dataHex,
+    'device_timestamp_ms': deviceTimestampMs,
+    'raw_payload': rawPayload,
+  };
 
   String get formattedCanId =>
       '0x${canId.toRadixString(16).toUpperCase().padLeft(extended ? 8 : 3, '0')}';

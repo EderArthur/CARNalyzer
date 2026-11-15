@@ -2,6 +2,34 @@
 
 Interface Flutter baseada no design enviado do Figma.
 
+A tela **Telemetria** possui modos **Simples** e **Expert**, com configuração
+persistida de cartões. O DBC fornecido está incorporado ao app: no modo expert,
+busque sinais e escolha valor numérico, medidor, hodômetro ou gráfico. Veja o
+[guia do painel configurável](docs/painel_configuravel.md).
+
+Em **Logs → Abrir ASC / BLF**, abra capturas de outras ferramentas. Em
+**Telemetria → Expert → Gráfico**, compare até oito sinais com cursor, zoom,
+seleção de canal, cores e escalas independentes. Consulte o
+[guia de análise de arquivos e UX](docs/analise_logs_e_ux.md).
+
+O app inicia com um ciclo contínuo de **telemetria simulada**, identificado na
+faixa superior e nos logs. A chave nessa faixa desliga a simulação para usar o
+ESP32 real. Finalize a gravação antes de trocar a fonte.
+
+Detalhes da organização do código, modos do firmware e preparação do perfil
+**SEAR2** estão em [Integração de veículo](docs/integracao_veiculo.md).
+O sinal de velocidade das rodas `ABR_38D.VITESSE_VEHICULE_ROUES` (`0x38D`) está
+integrado com base no DBC e BLF fornecidos. Consulte a
+[validação do sinal](docs/validacao_abr_38d.md) para escopo, fórmula e evidências.
+O catálogo incorporado permite selecionar outros sinais compatíveis do DBC no
+modo expert. A interpretação do arquivo não substitui a validação dos sinais e
+da rede física de cada variante SEAR2.
+
+No modo normal, a gravação só inicia com ESP32 conectado. Durante uma gravação,
+use **Frames ao vivo** na faixa superior para acompanhar mensagens, filtrar por
+ID/dados e pausar apenas a visualização. A simulação local também gera frames
+CAN sintéticos identificados, além dos indicadores de telemetria.
+
 ## O que já está implementado
 
 - Tema escuro semelhante ao layout original.
@@ -129,8 +157,10 @@ de acordo com o seu módulo e rede. O ESP32 precisa de um transceiver CAN físic
 entre seus pinos TWAI e CAN_H/CAN_L; o controlador integrado do DevKit não se
 liga diretamente ao barramento do veículo.
 
-O sketch inicia o TWAI em modo `LISTEN_ONLY`, lê frames continuamente no
-`loop()` e imprime ID, tipo, RTR, DLC e bytes no Serial Monitor. Quando o app
+O sketch inicia em simulação (`CARNALYZER_SIMULATION = 1`), sem ativar o CAN.
+Para captura física, configure `CARNALYZER_SIMULATION = 0`: o TWAI opera em modo
+`LISTEN_ONLY`, captura frames em tarefa própria e os entrega por uma fila limitada
+ao `loop()`, que imprime ID, tipo, RTR, DLC e bytes no Serial Monitor. Quando o app
 está conectado, envia cada frame como JSON pela característica BLE existente;
 o app recompõe as notificações fragmentadas, associa o frame à gravação ativa
 e o salva em `can_frames`. A tela **Logs > Visualizar** exibe ID, tipo, RTR,
@@ -159,4 +189,6 @@ Esta etapa implementa descoberta, conexão, notificações e envio de comandos
 pela característica BLE. A integração com adaptador OBD-II/CAN, leitura real
 dos sensores, DTCs e gráficos históricos permanece como evolução futura.
 
-A arquitetura pode ser evoluída para `screens`, `widgets`, `services`, `models` e `repositories` conforme a comunicação real for implementada.
+As telas estão em `lib/presentation`, o tema em `lib/core`, as preferências e o
+SQLite em `lib/data`, os contratos em `lib/models` e os serviços de transporte,
+simulação e interpretação em `lib/services`. A coordenação permanece em `main.dart`.

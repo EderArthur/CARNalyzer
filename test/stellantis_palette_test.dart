@@ -132,6 +132,7 @@ void main() {
   ) async {
     await _pumpShell(tester);
 
+    await tester.ensureVisible(find.text('INICIAR'));
     await tester.tap(find.text('INICIAR'));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 100)),
@@ -442,6 +443,7 @@ Future<BancoDadosLocal> _pumpShell(WidgetTester tester) async {
         onThemeChanged: (_) {},
         bancoDados: database,
         logsIniciais: const [],
+        iniciarSimulacao: true,
       ),
     ),
   );
