@@ -122,14 +122,16 @@ Em **Logs → Visualizar → Exportar**, cada sessão pode ser salva como:
 
 | Formato | Uso |
 | --- | --- |
+| Excel (.xlsx) | Planilha formatada com abas de resumo, telemetria e frames CAN |
 | PDF | Relatório com resumo, estatísticas, gráficos de velocidade e RPM, IDs CAN mais frequentes e amostra das leituras |
 | CSV telemetria | Planilha (separador `;`, vírgula decimal, UTF-8) que abre direto no Excel |
 | CSV CAN | Frames CAN com ID, tipo, DLC e bytes separados |
 | ASC (Vector) | Texto compatível com CANalyzer/CANoe e com **Abrir ASC / BLF** do próprio app |
 | JSON | Cópia fiel dos registros do banco |
 
-Para um relatório de vários logs, use **Selecionar para PDF**, marque as
-sessões (ou todas) e toque em **Gerar PDF**. Na Web o arquivo é baixado; no
+Para um relatório de vários logs, use **Selecionar**, marque as sessões (ou
+todas) e toque em **Gerar PDF**. Com exatamente duas sessões marcadas,
+**Comparar** sobrepõe as duas no mesmo gráfico e mostra as diferenças. Na Web o arquivo é baixado; no
 Android e no desktop abre a janela de salvar.
 
 Para reconstruir os arquivos de suporte do SQLite Web após atualizar os

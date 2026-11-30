@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -23,8 +24,10 @@ import 'services/plataforma_web.dart';
 import 'services/log_export.dart';
 import 'services/mensagens_erro.dart';
 import 'services/log_report_pdf.dart';
+import 'services/log_excel.dart';
 import 'models/esp32_telemetry.dart';
 import 'models/limites_alerta.dart';
+import 'models/codigo_falha.dart';
 import 'models/entrada_log.dart';
 import 'models/frame_can.dart';
 import 'models/frame_telemetria.dart';
@@ -48,6 +51,7 @@ part 'presentation/configurable_dashboard.dart';
 part 'presentation/signal_graph_view.dart';
 part 'presentation/shared_widgets.dart';
 part 'presentation/home_menu.dart';
+part 'presentation/compare_page.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());
@@ -248,6 +252,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   final TelemetrySimulator _simulator = TelemetrySimulator();
   bool _simulationEnabled = false;
   bool _simulacaoPausada = false;
+  Completer<List<CodigoFalha>>? _leituraDtc;
   bool _modoDesenvolvedor = false;
   int _toquesVersao = 0;
   DateTime _ultimoToqueVersao = DateTime(0);
@@ -446,6 +451,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         _processarFrameCan(decoded, line);
         return;
       }
+      if (decoded['type'] == 'dtc') {
+        _receberDtcs(decoded);
+        return;
+      }
       final telemetry = Esp32Telemetry.fromJson(decoded);
       _dashboard.ingestTelemetry(
         telemetry,
@@ -618,6 +627,61 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           VeiculoPersistido(brand: nextBrand, model: nextModel, year: nextYear),
         ),
       );
+    }
+  }
+
+  /// Resposta do ESP32 a um pedido de leitura de DTCs. Aceita a lista de
+  /// códigos pronta (`codes`) ou os bytes do modo 03 em hexadecimal (`data`).
+  void _receberDtcs(Map<String, dynamic> json) {
+    final pendente = _leituraDtc;
+    if (pendente == null || pendente.isCompleted) return;
+    final codes = json['codes'];
+    final data = json['data'];
+    if (codes is List) {
+      pendente.complete([
+        for (final c in codes) CodigoFalha('$c'.toUpperCase()),
+      ]);
+    } else if (data is String) {
+      pendente.complete(
+        CodigoFalha.decodificarModo03([
+          for (var i = 0; i + 1 < data.length; i += 2)
+            int.parse(data.substring(i, i + 2), radix: 16),
+        ]),
+      );
+    } else {
+      pendente.completeError(
+        const FormatException('Resposta de diagnóstico inválida.'),
+      );
+    }
+  }
+
+  Future<List<CodigoFalha>> lerDtcs() async {
+    if (_simulationEnabled) {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      return const [
+        CodigoFalha('P0301'),
+        CodigoFalha('P0420'),
+        CodigoFalha('P0128'),
+      ];
+    }
+    if (!connected) {
+      throw StateError(
+        'Conecte o ESP32 ou ative a simulação para ler os códigos de falha.',
+      );
+    }
+    final pendente = Completer<List<CodigoFalha>>();
+    _leituraDtc = pendente;
+    await _bleClient.sendCommand(jsonEncode({'cmd': 'read_dtc'}));
+    try {
+      return await pendente.future.timeout(const Duration(seconds: 6));
+    } on TimeoutException {
+      throw StateError(
+        'O ESP32 não respondeu ao pedido de diagnóstico. O firmware atual '
+        'funciona só em modo de escuta e ainda não envia o pedido de DTCs ao '
+        'veículo.',
+      );
+    } finally {
+      _leituraDtc = null;
     }
   }
 
@@ -900,6 +964,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         onVehicleChanged: atualizarVeiculo,
         limites: _limites,
         onLimitesChanged: atualizarLimites,
+        onLerDtcs: lerDtcs,
         onToggleRecording: alternarGravacao,
       ),
       PaginaTelemetria(

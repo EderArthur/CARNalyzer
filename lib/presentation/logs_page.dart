@@ -82,6 +82,17 @@ class _PaginaLogsState extends State<PaginaLogs> {
           '${base}_can.csv',
           'text/csv',
         ),
+        'xlsx' => (
+          gerarExcelLog(
+            DadosRelatorioLog(
+              log: log,
+              telemetria: _selectedFrames,
+              can: _selectedCanFrames,
+            ),
+          ),
+          '$base.xlsx',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ),
         'asc' => (
           ExportadorLog.asc(log, _selectedCanFrames),
           '$base.asc',
@@ -106,6 +117,52 @@ class _PaginaLogsState extends State<PaginaLogs> {
       );
     } finally {
       if (mounted) setState(() => _exportando = null);
+    }
+  }
+
+  Future<List<DadosRelatorioLog>> _carregarSelecionados() async {
+    // A lista mostra o mais recente primeiro; aqui a ordem é cronológica.
+    final indices = [
+      for (var i = widget.logs.length - 1; i >= 0; i--)
+        if (_selecionados.contains(_chave(i))) i,
+    ];
+    final loadFrames = widget.onLoadFrames;
+    final loadCan = widget.onLoadCanFrames;
+    return [
+      for (final index in indices)
+        DadosRelatorioLog(
+          log: widget.logs[index],
+          telemetria: widget.logs[index].id == null || loadFrames == null
+              ? const []
+              : await loadFrames(widget.logs[index].id!),
+          can: widget.logs[index].id == null || loadCan == null
+              ? const []
+              : await loadCan(widget.logs[index].id!),
+        ),
+    ];
+  }
+
+  Future<void> _compararSelecionados() async {
+    if (_selecionados.length != 2 || _gerandoPdf) return;
+    setState(() => _gerandoPdf = true);
+    try {
+      final itens = await _carregarSelecionados();
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ComparacaoSessoesPage(a: itens[0], b: itens[1]),
+        ),
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Não foi possível comparar as sessões: $error\n$stackTrace');
+      if (!mounted) return;
+      mostrarAviso(
+        context,
+        'Não foi possível comparar as sessões. ${MensagensErro.geral(error)}',
+        tipo: TipoAviso.erro,
+      );
+    } finally {
+      if (mounted) setState(() => _gerandoPdf = false);
     }
   }
 
@@ -541,8 +598,8 @@ class _PaginaLogsState extends State<PaginaLogs> {
                   ),
                 if (!_modoSelecao)
                   ActionChip(
-                    avatar: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                    label: const Text('Selecionar para PDF'),
+                    avatar: const Icon(Icons.checklist, size: 18),
+                    label: const Text('Selecionar'),
                     onPressed: () => setState(() {
                       _modoSelecao = true;
                       selectedIndex = null;
@@ -597,56 +654,77 @@ class _PaginaLogsState extends State<PaginaLogs> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: palette.destaque.withValues(alpha: .4)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Checkbox(
-            tristate: true,
-            value: allValue,
-            onChanged: (_) => setState(() {
-              if (allValue == true) {
-                _selecionados.removeAll(visibleKeys);
-              } else {
-                _selecionados.addAll(visibleKeys);
-              }
-            }),
-          ),
-          Expanded(
-            child: Text(
-              _selecionados.isEmpty
-                  ? 'Toque nos logs para selecionar'
-                  : '${_selecionados.length} selecionado(s)',
-              style: TextStyle(
-                color: palette.texto,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
+          Row(
+            children: [
+              Checkbox(
+                tristate: true,
+                value: allValue,
+                onChanged: (_) => setState(() {
+                  if (allValue == true) {
+                    _selecionados.removeAll(visibleKeys);
+                  } else {
+                    _selecionados.addAll(visibleKeys);
+                  }
+                }),
               ),
-            ),
+              Expanded(
+                child: Text(
+                  _selecionados.isEmpty
+                      ? 'Toque nos logs para selecionar'
+                      : '${_selecionados.length} selecionado(s)',
+                  style: TextStyle(
+                    color: palette.texto,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: _gerandoPdf
-                ? null
-                : () => setState(() {
-                    _modoSelecao = false;
-                    _selecionados.clear();
-                  }),
-            child: const Text('Cancelar'),
-          ),
-          const SizedBox(width: 4),
-          FilledButton.icon(
-            onPressed: _selecionados.isEmpty || _gerandoPdf
-                ? null
-                : _gerarPdfSelecionados,
-            icon: _gerandoPdf
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
-                  )
-                : const Icon(Icons.picture_as_pdf_outlined, size: 18),
-            label: Text(_gerandoPdf ? 'Gerando...' : 'Gerar PDF'),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              TextButton(
+                onPressed: _gerandoPdf
+                    ? null
+                    : () => setState(() {
+                        _modoSelecao = false;
+                        _selecionados.clear();
+                      }),
+                child: const Text('Cancelar'),
+              ),
+              Tooltip(
+                message: 'Selecione exatamente 2 logs para comparar',
+                child: OutlinedButton.icon(
+                  onPressed: _selecionados.length == 2 && !_gerandoPdf
+                      ? _compararSelecionados
+                      : null,
+                  icon: const Icon(Icons.compare_arrows, size: 18),
+                  label: const Text('Comparar'),
+                ),
+              ),
+              FilledButton.icon(
+                onPressed: _selecionados.isEmpty || _gerandoPdf
+                    ? null
+                    : _gerarPdfSelecionados,
+                icon: _gerandoPdf
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                label: Text(_gerandoPdf ? 'Gerando...' : 'Gerar PDF'),
+              ),
+            ],
           ),
         ],
       ),
@@ -883,6 +961,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
             children: [
               for (final (formato, icon, label) in const [
                 ('pdf', Icons.picture_as_pdf_outlined, 'PDF'),
+                ('xlsx', Icons.table_view_outlined, 'Excel'),
                 (
                   'csv_telemetria',
                   Icons.table_chart_outlined,

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:carnalyzer/models/entrada_log.dart';
 import 'package:carnalyzer/models/frame_can.dart';
 import 'package:carnalyzer/models/frame_telemetria.dart';
+import 'package:archive/archive.dart';
+import 'package:carnalyzer/services/log_excel.dart';
 import 'package:carnalyzer/services/log_export.dart';
 import 'package:carnalyzer/services/log_file_parser.dart';
 import 'package:carnalyzer/services/log_report_pdf.dart';
@@ -87,5 +89,23 @@ void main() {
       ExportadorLog.nomeBase(log),
       'carnalyzer_3_fastback-impetus-2026_2026-11-23-22-10',
     );
+  });
+
+  test('Excel workbook has summary, telemetry and CAN sheets', () {
+    final bytes = gerarExcelLog(
+      DadosRelatorioLog(log: log, telemetria: telemetry, can: can),
+    );
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final names = archive.files.map((f) => f.name).toSet();
+    expect(names, containsAll(['xl/workbook.xml', 'xl/styles.xml']));
+    final workbook = String.fromCharCodes(
+      archive.findFile('xl/workbook.xml')!.content,
+    );
+    expect(workbook, contains('Telemetria'));
+    expect(workbook, contains('Frames CAN'));
+    final sheet = String.fromCharCodes(
+      archive.findFile('xl/worksheets/sheet3.xml')!.content,
+    );
+    expect(sheet, contains('0x18DAF110'));
   });
 }

@@ -15,6 +15,7 @@ class PaginaVeiculo extends StatefulWidget {
   final void Function(String brand, String model, String year) onVehicleChanged;
   final LimitesAlerta limites;
   final ValueChanged<LimitesAlerta>? onLimitesChanged;
+  final Future<List<CodigoFalha>> Function()? onLerDtcs;
 
   const PaginaVeiculo({
     super.key,
@@ -32,6 +33,7 @@ class PaginaVeiculo extends StatefulWidget {
     required this.onVehicleChanged,
     this.limites = const LimitesAlerta(),
     this.onLimitesChanged,
+    this.onLerDtcs,
   });
 
   @override
@@ -54,6 +56,143 @@ List<String> _comValorAtual(List<String> items, String value) =>
     items.contains(value) ? items : [value, ...items];
 
 class _PaginaVeiculoState extends State<PaginaVeiculo> {
+  bool _lendoDtcs = false;
+  List<CodigoFalha>? _dtcs;
+  String? _erroDtc;
+  DateTime? _horaDtc;
+
+  Future<void> _lerDtcs() async {
+    final ler = widget.onLerDtcs;
+    if (ler == null || _lendoDtcs) return;
+    setState(() {
+      _lendoDtcs = true;
+      _erroDtc = null;
+    });
+    try {
+      final codigos = await ler();
+      if (!mounted) return;
+      setState(() {
+        _dtcs = codigos;
+        _horaDtc = DateTime.now();
+      });
+    } catch (error) {
+      debugPrint('Falha ao ler DTCs: $error');
+      if (!mounted) return;
+      setState(
+        () => _erroDtc = error is StateError
+            ? error.message
+            : MensagensErro.bluetooth(error),
+      );
+    } finally {
+      if (mounted) setState(() => _lendoDtcs = false);
+    }
+  }
+
+  Widget _cartaoDtc(PaletaApp palette) {
+    final hora = _horaDtc;
+    return CartaoSecao(
+      title: 'Diagnóstico (códigos de falha)',
+      icon: Icons.car_repair_outlined,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Lê os códigos de falha (DTCs) registrados pelas centrais do '
+            'veículo via OBD-II.',
+            style: TextStyle(color: palette.textoSuave, fontSize: 12),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _lendoDtcs ? null : _lerDtcs,
+            icon: _lendoDtcs
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.search, size: 18),
+            label: Text(_lendoDtcs ? 'Lendo...' : 'Ler códigos de falha'),
+          ),
+          if (_erroDtc != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _erroDtc!,
+              style: const TextStyle(color: CoresAplicacao.red, fontSize: 12),
+            ),
+          ],
+          if (_dtcs != null && _erroDtc == null) ...[
+            const SizedBox(height: 12),
+            if (_dtcs!.isEmpty)
+              const Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_outline,
+                    color: CoresAplicacao.green,
+                    size: 18,
+                  ),
+                  SizedBox(width: 8),
+                  Text('Nenhum código de falha registrado.'),
+                ],
+              )
+            else
+              for (final dtc in _dtcs!)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: CoresAplicacao.yellow.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: CoresAplicacao.yellow.withValues(alpha: .45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            dtc.codigo,
+                            style: TextStyle(
+                              color: palette.texto,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              dtc.sistema,
+                              style: TextStyle(
+                                color: palette.textoSuave,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        dtc.descricao,
+                        style: TextStyle(color: palette.texto, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+            if (hora != null)
+              Text(
+                'Leitura às ${hora.hour.toString().padLeft(2, '0')}:'
+                '${hora.minute.toString().padLeft(2, '0')}',
+                style: TextStyle(color: palette.textoSuave, fontSize: 11),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _trocarModelo(String brand) {
     final versions = catalogoVeiculos[brand] ?? const <String>[];
     final version = versions.contains(widget.model)
@@ -312,6 +451,10 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
               ],
             ),
           ),
+          if (widget.onLerDtcs != null) ...[
+            const SizedBox(height: 14),
+            _cartaoDtc(palette),
+          ],
           if (widget.onLimitesChanged != null) ...[
             const SizedBox(height: 14),
             CartaoSecao(
