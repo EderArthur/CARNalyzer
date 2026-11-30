@@ -500,7 +500,8 @@ class _CartaoDownloadState extends State<CartaoDownload> {
                 ),
               ],
             ),
-          if (plataforma != _Plataforma.web &&
+          if (versaoWebPublicada &&
+              plataforma != _Plataforma.web &&
               plataforma != _Plataforma.webIphone) ...[
             const SizedBox(height: 6),
             TextButton.icon(

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.0.0';
+const versaoApp = '1.0.1';
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -12,6 +12,9 @@ const linkDownloadApp = 'https://github.com/$repositorioApp/releases/latest';
 
 /// Versão web publicada pelo GitHub Pages.
 const linkVersaoWeb = 'https://ederarthur.github.io/CARNalyzer/';
+
+/// Ative quando a versão web estiver publicada.
+const versaoWebPublicada = false;
 
 class VersaoPublicada {
   final String versao;
