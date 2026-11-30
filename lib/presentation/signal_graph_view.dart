@@ -31,6 +31,11 @@ class _SignalGraphViewState extends State<SignalGraphView> {
   double _fullStart = 0, _fullEnd = 1;
   double _gestureStart = 0, _gestureEnd = 1, _gestureX = 0;
   double _plotWidth = 300;
+  // Ao vivo: largura da janela (s) e distância do cursor até o fim. O zoom
+  // muda só a largura e o gráfico continua acompanhando os dados.
+  double _liveSpan = 60;
+  double? _liveCursorOffset;
+  DateTime _lastTap = DateTime(0);
   Object? _source;
   String _request = '';
   String _cursorRequest = '';
@@ -68,7 +73,15 @@ class _SignalGraphViewState extends State<SignalGraphView> {
           )
           .toList(),
   };
-  void _window(double start, double end) {
+  bool get _isLive => widget.analysis?.useFile != true && _pausedLive == null;
+
+  /// Ajusta a janela visível. Ao vivo, o zoom só muda a largura da janela;
+  /// deslocar para o passado ([pausar]) congela a tela para análise.
+  void _window(double start, double end, {bool pausar = false}) {
+    if (_isLive && !pausar) {
+      setState(() => _liveSpan = (end - start).clamp(1.0, 3600.0));
+      return;
+    }
     final full = _fullEnd - _fullStart;
     final span = (end - start).clamp(full < 0.001 ? full : 0.001, full);
     final left = start.clamp(
@@ -309,12 +322,14 @@ class _SignalGraphViewState extends State<SignalGraphView> {
       }
       if (_follow || _start == null) {
         _start = file == null
-            ? (_fullEnd - 60).clamp(_fullStart, _fullEnd)
+            ? (_fullEnd - _liveSpan).clamp(_fullStart, _fullEnd)
             : _fullStart;
         _end = _fullEnd;
       }
       final start = _start!, end = _end!;
-      final cursor = (_cursor ?? end).clamp(start, end);
+      final cursor = _isLive && _liveCursorOffset != null
+          ? (end - _liveCursorOffset!).clamp(start, end)
+          : (_cursor ?? end).clamp(start, end);
       if (file != null) {
         analysis!.savedView = (start: start, end: end, cursor: cursor);
       }
@@ -530,14 +545,20 @@ class _SignalGraphViewState extends State<SignalGraphView> {
               ),
               IconButton(
                 tooltip: 'Deslocar para a esquerda',
-                onPressed: () =>
-                    _window(start - (end - start) / 4, end - (end - start) / 4),
+                onPressed: () => _window(
+                  start - (end - start) / 4,
+                  end - (end - start) / 4,
+                  pausar: true,
+                ),
                 icon: const Icon(Icons.chevron_left),
               ),
               IconButton(
                 tooltip: 'Deslocar para a direita',
-                onPressed: () =>
-                    _window(start + (end - start) / 4, end + (end - start) / 4),
+                onPressed: () => _window(
+                  start + (end - start) / 4,
+                  end + (end - start) / 4,
+                  pausar: true,
+                ),
                 icon: const Icon(Icons.chevron_right),
               ),
               IconButton(
@@ -564,10 +585,12 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                     if (_pausedLive == null) {
                       _pausedLive = _live();
                       _follow = false;
+                      _cursor = cursor;
                     } else {
                       _pausedLive = null;
                       _follow = true;
                       _start = _end = _cursor = null;
+                      _liveCursorOffset = null;
                     }
                   }),
                   icon: Icon(
@@ -612,13 +635,28 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                 double.infinity,
               );
               void cursorAt(double x) => setState(() {
-                _cursor =
+                final value =
                     start +
                     ((x - 62) / _plotWidth).clamp(0.0, 1.0) * (end - start);
+                if (_isLive) {
+                  _liveCursorOffset = end - value;
+                } else {
+                  _cursor = value;
+                }
               });
+              // Toque duplo tratado aqui, sem DoubleTapGestureRecognizer,
+              // para não disputar o gesto de pinça logo após um toque.
               return GestureDetector(
-                onTapDown: (event) => cursorAt(event.localPosition.dx),
-                onDoubleTap: () => _window(_fullStart, _fullEnd),
+                onTapDown: (event) {
+                  final now = DateTime.now();
+                  if (now.difference(_lastTap) <
+                      const Duration(milliseconds: 300)) {
+                    _window(_fullStart, _fullEnd);
+                  } else {
+                    cursorAt(event.localPosition.dx);
+                  }
+                  _lastTap = now;
+                },
                 onScaleStart: (event) {
                   _gestureStart = start;
                   _gestureEnd = end;
@@ -639,7 +677,11 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                         (event.localFocalPoint.dx - _gestureX) /
                         _plotWidth *
                         (_gestureEnd - _gestureStart);
-                    _window(_gestureStart - shift, _gestureEnd - shift);
+                    _window(
+                      _gestureStart - shift,
+                      _gestureEnd - shift,
+                      pausar: true,
+                    );
                   } else {
                     cursorAt(event.localFocalPoint.dx);
                   }
@@ -701,7 +743,11 @@ class _SignalGraphViewState extends State<SignalGraphView> {
             max: end,
             label: '${cursor.toStringAsFixed(3)} s',
             onChanged: (value) => setState(() {
-              _cursor = value;
+              if (_isLive) {
+                _liveCursorOffset = end - value;
+              } else {
+                _cursor = value;
+              }
               _playback?.cancel();
               _playback = null;
             }),
@@ -718,7 +764,9 @@ class _SignalGraphViewState extends State<SignalGraphView> {
               '${end.toStringAsFixed(2)} s',
             ),
             onChanged: (value) {
-              if (value.end > value.start) _window(value.start, value.end);
+              if (value.end > value.start) {
+                _window(value.start, value.end, pausar: true);
+              }
             },
           ),
           const Text(

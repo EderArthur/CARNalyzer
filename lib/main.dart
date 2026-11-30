@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ota_update/ota_update.dart';
 import 'package:qr/qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -1028,8 +1029,18 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               : const SizedBox(width: double.infinity),
         ),
         Expanded(
-          child: GestureDetector(
-            onHorizontalDragEnd: _deslizarAba,
+          child: AnimatedBuilder(
+            animation: _dashboard,
+            builder: (context, child) => GestureDetector(
+              // No gráfico do modo Expert os gestos horizontais são do gráfico.
+              onHorizontalDragEnd:
+                  selected == 1 &&
+                      _dashboard.mode == DashboardMode.expert &&
+                      _dashboard.expertGraph
+                  ? null
+                  : _deslizarAba,
+              child: child,
+            ),
             child: SelectionArea(
               child: IndexedStack(index: selected, children: pages),
             ),

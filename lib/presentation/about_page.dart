@@ -332,6 +332,81 @@ class _CartaoDownloadState extends State<CartaoDownload> {
   bool _verificando = false;
   VersaoPublicada? _ultima;
   String? _erro;
+  StreamSubscription<OtaEvent>? _download;
+  double? _progresso;
+  String? _etapa;
+
+  @override
+  void dispose() {
+    _download?.cancel();
+    super.dispose();
+  }
+
+  /// Baixa o APK dentro do app e abre o instalador do Android.
+  void _atualizar(VersaoPublicada versao) {
+    final apk = versao.linkApk;
+    if (apk == null) {
+      _abrir(versao.linkPagina);
+      return;
+    }
+    setState(() {
+      _erro = null;
+      _progresso = 0;
+      _etapa = 'Baixando atualização...';
+    });
+    try {
+      _download = OtaUpdate()
+          .execute(apk, destinationFilename: 'carnalyzer.apk')
+          .listen(
+            (event) {
+              if (!mounted) return;
+              setState(() {
+                switch (event.status) {
+                  case OtaStatus.DOWNLOADING:
+                    _progresso =
+                        (double.tryParse(event.value ?? '') ?? 0) / 100;
+                    _etapa = 'Baixando atualização...';
+                  case OtaStatus.INSTALLING:
+                  case OtaStatus.INSTALLATION_DONE:
+                    _progresso = null;
+                    _etapa = 'Confirme a instalação na tela do Android.';
+                  case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
+                    _progresso = null;
+                    _etapa = null;
+                    _erro =
+                        'Permita que o CARNalyzer instale apps e toque em '
+                        'Atualizar de novo.';
+                  case OtaStatus.CANCELED:
+                    _progresso = null;
+                    _etapa = null;
+                  default:
+                    _progresso = null;
+                    _etapa = null;
+                    _erro =
+                        'Não foi possível baixar a atualização. Verifique a '
+                        'internet e tente de novo.';
+                }
+              });
+            },
+            onError: (Object error) {
+              debugPrint('Falha na atualização dentro do app: $error');
+              if (!mounted) return;
+              setState(() {
+                _progresso = null;
+                _etapa = null;
+              });
+              _abrir(versao.linkPagina);
+            },
+          );
+    } catch (error) {
+      debugPrint('Falha ao iniciar a atualização: $error');
+      setState(() {
+        _progresso = null;
+        _etapa = null;
+      });
+      _abrir(versao.linkPagina);
+    }
+  }
 
   Future<void> _abrir(String link) async {
     final opened = await launchUrl(
@@ -411,10 +486,21 @@ class _CartaoDownloadState extends State<CartaoDownload> {
               style: textoStyle,
             ),
             const SizedBox(height: 10),
-            if (_ultima != null && _ultima!.maisNovaQueInstalada)
+            if (_etapa != null) ...[
+              Text(_etapa!, style: textoStyle),
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: _progresso,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              if (_progresso != null) ...[
+                const SizedBox(height: 4),
+                Text('${(_progresso! * 100).round()}%', style: textoStyle),
+              ],
+            ] else if (_ultima != null && _ultima!.maisNovaQueInstalada)
               FilledButton.icon(
-                onPressed: () =>
-                    _abrir(_ultima!.linkApk ?? _ultima!.linkPagina),
+                onPressed: () => _atualizar(_ultima!),
                 icon: const Icon(Icons.system_update, size: 18),
                 label: Text('Atualizar para ${_ultima!.versao}'),
               )
