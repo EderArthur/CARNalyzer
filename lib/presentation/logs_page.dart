@@ -297,6 +297,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: 14,
                   children: [
                     TextFormField(
                       controller: vehicleController,

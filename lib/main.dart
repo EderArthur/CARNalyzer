@@ -246,6 +246,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   final BleLineDecoder _lineDecoder = BleLineDecoder();
   final TelemetrySimulator _simulator = TelemetrySimulator();
   bool _simulationEnabled = false;
+  bool _simulacaoPausada = false;
   bool _modoDesenvolvedor = false;
   int _toquesVersao = 0;
   DateTime _ultimoToqueVersao = DateTime(0);
@@ -420,6 +421,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     }
     setState(() {
       _simulationEnabled = !_simulationEnabled;
+      _simulacaoPausada = false;
       _deviceSimulation = false;
       _telemetry = null;
       _lineDecoder.reset();
@@ -615,6 +617,16 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           VeiculoPersistido(brand: nextBrand, model: nextModel, year: nextYear),
         ),
       );
+    }
+  }
+
+  void _pausarSimulacao() {
+    if (!_simulationEnabled) return;
+    setState(() => _simulacaoPausada = !_simulacaoPausada);
+    if (_simulacaoPausada) {
+      _simulator.pause();
+    } else {
+      _simulator.start(_receberTelemetria);
     }
   }
 
@@ -935,7 +947,9 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     ];
 
     final palette = PaletaApp.of(context);
-    final statusText = _simulationEnabled || _deviceSimulation
+    final statusText = _simulacaoPausada
+        ? 'SIMULAÇÃO • Pausada'
+        : _simulationEnabled || _deviceSimulation
         ? 'SIMULAÇÃO • Dados fictícios'
         : connected
         ? _telemetry == null || _telemetry!.availableSignals.isEmpty
@@ -957,6 +971,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       children: [
         _FaixaStatus(
           onMenu: _abrirMenu,
+          simulationPaused: _simulationEnabled ? _simulacaoPausada : null,
+          onPauseSimulation: _pausarSimulacao,
           icon: _simulationEnabled
               ? Icons.science_outlined
               : connected
@@ -1092,6 +1108,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
 class _FaixaStatus extends StatelessWidget {
   final VoidCallback onMenu;
+  final bool? simulationPaused;
+  final VoidCallback onPauseSimulation;
   final IconData icon;
   final String text;
   final Color color;
@@ -1103,6 +1121,8 @@ class _FaixaStatus extends StatelessWidget {
 
   const _FaixaStatus({
     required this.onMenu,
+    required this.simulationPaused,
+    required this.onPauseSimulation,
     required this.icon,
     required this.text,
     required this.color,
@@ -1144,6 +1164,18 @@ class _FaixaStatus extends StatelessWidget {
                 ),
               ),
             ),
+            if (simulationPaused != null)
+              IconButton(
+                tooltip: simulationPaused!
+                    ? 'Continuar simulação'
+                    : 'Pausar simulação',
+                visualDensity: VisualDensity.compact,
+                onPressed: onPauseSimulation,
+                icon: Icon(
+                  simulationPaused! ? Icons.play_arrow : Icons.pause,
+                  size: 20,
+                ),
+              ),
             if (showSimulation)
               Tooltip(
                 message: simulationHint ?? 'Alternar telemetria simulada',

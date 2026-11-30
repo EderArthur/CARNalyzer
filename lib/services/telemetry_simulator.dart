@@ -42,8 +42,11 @@ class TelemetrySimulator {
     );
   }
 
+  bool get running => _timer != null;
+
+  /// Continua de onde parou (ou começa do zero após [stop]).
   void start(void Function(Uint8List) onPacket) {
-    stop();
+    pause();
     onPacket(nextPacket());
     onPacket(nextCanPacket());
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -52,8 +55,17 @@ class TelemetrySimulator {
     });
   }
 
-  void stop() {
+  /// Interrompe o envio mantendo a posição do ciclo de condução.
+  void pause() {
     _timer?.cancel();
     _timer = null;
+  }
+
+  /// Interrompe e volta o ciclo ao início.
+  void stop() {
+    pause();
+    _odometer = 14285;
+    _sample = 0;
+    _lastSpeed = 0;
   }
 }
