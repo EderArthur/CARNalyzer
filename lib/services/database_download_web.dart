@@ -4,10 +4,14 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
-Future<void> baixarArquivoBanco(Uint8List bytes, String filename) async {
+Future<void> baixarArquivoBanco(
+  Uint8List bytes,
+  String filename, {
+  String mimeType = 'application/vnd.sqlite3',
+}) async {
   final blob = web.Blob(
     [bytes.toJS].toJS,
-    web.BlobPropertyBag(type: 'application/vnd.sqlite3'),
+    web.BlobPropertyBag(type: mimeType),
   );
   final url = web.URL.createObjectURL(blob);
   try {

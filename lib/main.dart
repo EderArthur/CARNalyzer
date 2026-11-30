@@ -10,9 +10,13 @@ import 'package:url_launcher/url_launcher.dart';
 import 'data/banco_dados_local.dart';
 import 'data/local_preferences.dart';
 import 'core/app_colors.dart';
+import 'core/app_theme.dart';
 export 'data/local_preferences.dart';
 export 'core/app_colors.dart';
-import 'services/database_download.dart';
+export 'core/app_theme.dart';
+import 'services/file_export.dart';
+import 'services/log_export.dart';
+import 'services/log_report_pdf.dart';
 import 'models/esp32_telemetry.dart';
 import 'models/entrada_log.dart';
 import 'models/frame_can.dart';
@@ -35,6 +39,7 @@ part 'presentation/logs_page.dart';
 part 'presentation/about_page.dart';
 part 'presentation/configurable_dashboard.dart';
 part 'presentation/signal_graph_view.dart';
+part 'presentation/shared_widgets.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());
@@ -120,83 +125,7 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
     }
   }
 
-  ThemeData _buildTheme() {
-    final isLight = !isDarkMode;
-    final textColor = isLight ? CoresAplicacao.lightText : CoresAplicacao.text;
-
-    return ThemeData(
-      brightness: isDarkMode ? Brightness.dark : Brightness.light,
-      scaffoldBackgroundColor: isLight
-          ? CoresAplicacao.lightBackground
-          : CoresAplicacao.background,
-      fontFamily: 'Arial',
-      colorScheme: isDarkMode
-          ? const ColorScheme.dark(
-              primary: CoresAplicacao.orange,
-              surface: CoresAplicacao.surface,
-              onSurface: CoresAplicacao.text,
-              onSurfaceVariant: CoresAplicacao.muted,
-            )
-          : const ColorScheme.light(
-              primary: CoresAplicacao.primaryBlue,
-              surface: CoresAplicacao.lightSurface,
-              onSurface: CoresAplicacao.lightText,
-              onSurfaceVariant: CoresAplicacao.lightMuted,
-            ),
-      textTheme:
-          ThemeData(
-            brightness: isDarkMode ? Brightness.dark : Brightness.light,
-          ).textTheme.apply(
-            bodyColor: textColor,
-            displayColor: textColor,
-            decorationColor: textColor,
-          ),
-      iconTheme: IconThemeData(
-        color: isLight ? CoresAplicacao.lightText : CoresAplicacao.text,
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: isLight
-            ? CoresAplicacao.lightSurface
-            : CoresAplicacao.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: isLight ? CoresAplicacao.lightBorder : CoresAplicacao.border,
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: isLight ? CoresAplicacao.lightBorder : CoresAplicacao.border,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: CoresAplicacao.orange),
-        ),
-      ),
-      bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: isLight
-            ? CoresAplicacao.lightBackground
-            : const Color(0xFF111113),
-        selectedItemColor: isLight
-            ? CoresAplicacao.lightBlue
-            : const Color(0xFF9BB4FF),
-        unselectedItemColor: isLight
-            ? CoresAplicacao.lightMuted
-            : CoresAplicacao.muted,
-      ),
-      dividerColor: isLight
-          ? CoresAplicacao.lightBorder
-          : CoresAplicacao.border,
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: CoresAplicacao.orange,
-        selectionColor: CoresAplicacao.orange.withValues(alpha: .22),
-        selectionHandleColor: CoresAplicacao.orange,
-      ),
-    );
-  }
+  ThemeData _buildTheme() => TemaAplicacao.construir(escuro: isDarkMode);
 
   @override
   Widget build(BuildContext context) {
@@ -205,9 +134,10 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
       title: 'CARNalyzer',
       theme: _buildTheme(),
       darkTheme: _buildTheme(),
+      themeAnimationDuration: const Duration(milliseconds: 250),
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: _isLoadingPreferences
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const TelaCarregamento()
           : _initializationError != null
           ? Scaffold(
               body: Center(
@@ -216,16 +146,27 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      const Icon(
+                        Icons.storage_rounded,
+                        size: 48,
+                        color: CoresAplicacao.red,
+                      ),
+                      const SizedBox(height: 12),
                       const Text(
                         'Não foi possível abrir o banco de dados local.',
                         textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(_initializationError!, textAlign: TextAlign.center),
                       const SizedBox(height: 16),
-                      FilledButton(
+                      FilledButton.icon(
                         onPressed: _carregarPreferencias,
-                        child: const Text('Tentar novamente'),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Tentar novamente'),
                       ),
                     ],
                   ),
@@ -634,9 +575,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   void _mostrarErroBluetooth(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    mostrarAviso(context, message, tipo: TipoAviso.erro);
   }
 
   void atualizarVeiculo(String nextBrand, String nextModel, String nextYear) {
@@ -699,9 +638,11 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   ) {
     debugPrint('Não foi possível $acao: $error\n$stackTrace');
     if (!mounted) return;
-    ScaffoldMessenger.of(
+    mostrarAviso(
       context,
-    ).showSnackBar(SnackBar(content: Text('Não foi possível $acao: $error')));
+      'Não foi possível $acao: $error',
+      tipo: TipoAviso.erro,
+    );
   }
 
   void alternarGravacao() => unawaited(_alternarGravacao());
@@ -891,174 +832,277 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         onLoadCanFrames: widget.bancoDados.listarFramesCan,
         onUpdateLog: atualizarLog,
         onDeleteLog: excluirLog,
-        onExportDatabase: kIsWeb
-            ? () async {
-                final bytes = await widget.bancoDados.exportarBanco();
-                await baixarArquivoBanco(bytes, 'carnalyzer.db');
-              }
-            : null,
+        onExportDatabase: () async {
+          final bytes = await widget.bancoDados.exportarBanco();
+          return salvarArquivo(bytes, 'carnalyzer.db', 'application/vnd.sqlite3');
+        },
       ),
       const PaginaSobre(),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Material(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 4,
+    final palette = PaletaApp.of(context);
+    final statusText = _simulationEnabled || _deviceSimulation
+        ? 'SIMULAÇÃO • Dados fictícios'
+        : connected
+        ? _telemetry == null || _telemetry!.availableSignals.isEmpty
+              ? 'ESP32 • Aguardando telemetria válida'
+              : 'ESP32 • Conexão real'
+        : 'ESP32 • Desconectado';
+    final statusColor = _simulationEnabled || _deviceSimulation
+        ? CoresAplicacao.brandOrange
+        : connected
+        ? (_telemetry == null || _telemetry!.availableSignals.isEmpty
+              ? CoresAplicacao.yellow
+              : CoresAplicacao.green)
+        : CoresAplicacao.red;
+    final canToggleSimulation =
+        !(isRecording || _isStartingRecording || connected || _isConnecting);
+
+    final content = Column(
+      children: [
+        _FaixaStatus(
+          icon: _simulationEnabled
+              ? Icons.science_outlined
+              : connected
+              ? Icons.bluetooth_connected
+              : Icons.bluetooth_disabled,
+          text: statusText,
+          color: statusColor,
+          deviceName: connected ? _connectedDevice?.name : null,
+          simulationEnabled: _simulationEnabled,
+          onSimulationChanged: canToggleSimulation
+              ? (_) => _alternarSimulacao()
+              : null,
+          simulationHint: canToggleSimulation
+              ? null
+              : isRecording
+              ? 'Finalize a gravação para trocar a fonte'
+              : 'Desconecte o ESP32 para simular',
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: isRecording
+              ? _FaixaGravacao(
+                  duration: _formatDuration(recordingSeconds),
+                  lit: recordingSeconds.isEven,
+                  isDarkMode: widget.isDarkMode,
+                  onStop: alternarGravacao,
+                  onOpenFrames: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (context) => Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.viewInsetsOf(context).bottom,
+                      ),
+                      child: SizedBox(
+                        height:
+                            (MediaQuery.sizeOf(context).height -
+                                MediaQuery.viewInsetsOf(context).bottom) *
+                            0.8,
+                        child: LiveFramesPanel(buffer: _liveFrames),
+                      ),
+                    ),
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+        Expanded(
+          child: IndexedStack(index: selected, children: pages),
+        ),
+      ],
+    );
+
+    const destinations = [
+      (Icons.tune_outlined, Icons.tune, 'Veículo'),
+      (Icons.monitor_heart_outlined, Icons.monitor_heart, 'Telemetria'),
+      (Icons.list_alt_outlined, Icons.list_alt, 'Logs'),
+      (Icons.info_outline, Icons.info, 'Sobre'),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 900;
+        if (wide) {
+          return Scaffold(
+            body: SafeArea(
+              child: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: selected,
+                    onDestinationSelected: (index) =>
+                        setState(() => selected = index),
+                    labelType: NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 16),
+                      child: LogoCarnalyzer(size: 40, palette: palette),
+                    ),
+                    destinations: [
+                      for (final d in destinations)
+                        NavigationRailDestination(
+                          icon: Icon(d.$1),
+                          selectedIcon: Icon(d.$2),
+                          label: Text(d.$3),
+                        ),
+                    ],
+                  ),
+                  VerticalDivider(width: 1, color: palette.borda),
+                  Expanded(child: content),
+                ],
+              ),
+            ),
+          );
+        }
+        return Scaffold(
+          body: SafeArea(child: content),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: (index) => setState(() => selected = index),
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [
+              for (final d in destinations)
+                NavigationDestination(
+                  icon: Icon(d.$1),
+                  selectedIcon: Icon(d.$2),
+                  label: d.$3,
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _simulationEnabled
-                          ? Icons.science_outlined
-                          : Icons.bluetooth,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        _simulationEnabled || _deviceSimulation
-                            ? 'SIMULAÇÃO • Dados fictícios'
-                            : connected
-                            ? _telemetry == null ||
-                                      _telemetry!.availableSignals.isEmpty
-                                  ? 'ESP32 • Aguardando telemetria válida'
-                                  : 'ESP32 • Conexão real'
-                            : 'ESP32 • Desconectado',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    Semantics(
-                      label: 'Simular dados do veículo',
-                      child: Switch.adaptive(
-                        value: _simulationEnabled,
-                        onChanged:
-                            isRecording ||
-                                _isStartingRecording ||
-                                connected ||
-                                _isConnecting
-                            ? null
-                            : (_) => _alternarSimulacao(),
-                      ),
-                    ),
-                  ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FaixaStatus extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  final Color color;
+  final String? deviceName;
+  final bool simulationEnabled;
+  final ValueChanged<bool>? onSimulationChanged;
+  final String? simulationHint;
+
+  const _FaixaStatus({
+    required this.icon,
+    required this.text,
+    required this.color,
+    required this.deviceName,
+    required this.simulationEnabled,
+    required this.onSimulationChanged,
+    required this.simulationHint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
+        child: Row(
+          children: [
+            PontoStatus(color: color, glow: color == CoresAplicacao.green),
+            const SizedBox(width: 8),
+            Icon(icon, size: 16, color: palette.textoSuave),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: palette.texto,
                 ),
               ),
             ),
-            if (isRecording)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.isDarkMode
-                      ? CoresAplicacao.red.withValues(alpha: 0.12)
-                      : CoresAplicacao.red.withValues(alpha: 0.08),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: widget.isDarkMode
-                          ? CoresAplicacao.red.withValues(alpha: 0.45)
-                          : CoresAplicacao.red.withValues(alpha: 0.35),
+            Tooltip(
+              message: simulationHint ?? 'Alternar telemetria simulada',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Simular',
+                    style: TextStyle(fontSize: 12, color: palette.textoSuave),
+                  ),
+                  Semantics(
+                    label: 'Simular dados do veículo',
+                    child: Transform.scale(
+                      scale: .8,
+                      child: Switch.adaptive(
+                        value: simulationEnabled,
+                        onChanged: onSimulationChanged,
+                      ),
                     ),
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: CoresAplicacao.red,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'GRAVANDO • ${_formatDuration(recordingSeconds)}',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: widget.isDarkMode
-                              ? CoresAplicacao.text
-                              : CoresAplicacao.lightText,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (context) => Padding(
-                          padding: EdgeInsets.only(
-                            bottom: MediaQuery.viewInsetsOf(context).bottom,
-                          ),
-                          child: SizedBox(
-                            height:
-                                (MediaQuery.sizeOf(context).height -
-                                    MediaQuery.viewInsetsOf(context).bottom) *
-                                0.8,
-                            child: LiveFramesPanel(buffer: _liveFrames),
-                          ),
-                        ),
-                      ),
-                      icon: const Icon(Icons.list_alt, size: 16),
-                      label: const Text('Frames ao vivo'),
-                    ),
-                  ],
-                ),
+                ],
               ),
-            Expanded(
-              child: IndexedStack(index: selected, children: pages),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: selected,
-        onTap: (index) => setState(() => selected = index),
-        backgroundColor: widget.isDarkMode
-            ? const Color(0xFF111113)
-            : const Color(0xFFF4F6F9),
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: widget.isDarkMode
-            ? const Color(0xFF9BB4FF)
-            : CoresAplicacao.orange,
-        unselectedItemColor: widget.isDarkMode
-            ? const Color(0xFF7A8393)
-            : const Color(0xFF68686F),
-        selectedFontSize: 10,
-        unselectedFontSize: 10,
-        showUnselectedLabels: true,
-        elevation: 0,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.tune), label: 'Veículo'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.monitor_heart_outlined),
-            activeIcon: Icon(Icons.monitor_heart),
-            label: 'Telemetria',
+    );
+  }
+}
+
+class _FaixaGravacao extends StatelessWidget {
+  final String duration;
+  final bool lit;
+  final bool isDarkMode;
+  final VoidCallback onStop;
+  final VoidCallback onOpenFrames;
+
+  const _FaixaGravacao({
+    required this.duration,
+    required this.lit,
+    required this.isDarkMode,
+    required this.onStop,
+    required this.onOpenFrames,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 12),
+      decoration: BoxDecoration(
+        color: CoresAplicacao.red.withValues(alpha: isDarkMode ? .14 : .08),
+        border: Border(
+          bottom: BorderSide(
+            color: CoresAplicacao.red.withValues(alpha: isDarkMode ? .5 : .35),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.list_alt_outlined),
-            activeIcon: Icon(Icons.list_alt),
-            label: 'Logs',
+        ),
+      ),
+      child: Row(
+        children: [
+          PontoStatus(color: CoresAplicacao.red, lit: lit, glow: true),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'GRAVANDO • $duration',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: palette.texto,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .8,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.info_outline),
-            activeIcon: Icon(Icons.info),
-            label: 'Sobre',
+          TextButton.icon(
+            onPressed: onOpenFrames,
+            icon: const Icon(Icons.list_alt, size: 16),
+            label: const Text('Frames ao vivo'),
+          ),
+          IconButton(
+            tooltip: 'Parar gravação',
+            onPressed: onStop,
+            color: CoresAplicacao.red,
+            icon: const Icon(Icons.stop_circle_outlined),
           ),
         ],
       ),
@@ -1147,6 +1191,11 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
     }
   }
 
+  bool _provavelEsp32(BleDevice device) {
+    final name = (device.name ?? '').toUpperCase();
+    return name.contains('CARN') || name.contains('ESP32');
+  }
+
   Future<void> _selectDevice(BleDevice device) async {
     await _stopScan();
     if (mounted) Navigator.of(context).pop(device);
@@ -1164,6 +1213,7 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return AlertDialog(
+      icon: Icon(Icons.bluetooth_searching, color: colorScheme.primary),
       title: const Text('Conectar ao ESP32'),
       content: SizedBox(
         width: 360,
@@ -1178,34 +1228,71 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
             ),
             const SizedBox(height: 12),
             if (_error != null) ...[
-              Text(
-                'Falha na busca: $_error',
-                style: TextStyle(color: colorScheme.error),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colorScheme.error.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'Falha na busca: $_error',
+                  style: TextStyle(color: colorScheme.error),
+                ),
               ),
               const SizedBox(height: 8),
             ],
             if (_scanning && _devices.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
-                child: Center(child: CircularProgressIndicator()),
+                child: Column(
+                  children: [
+                    LinearProgressIndicator(),
+                    SizedBox(height: 12),
+                    Text('Procurando dispositivos próximos...'),
+                  ],
+                ),
               )
             else if (_devices.isNotEmpty)
               SizedBox(
-                height: 200,
+                height: 260,
                 child: ListView.builder(
                   shrinkWrap: true,
                   itemCount: _devices.length,
                   itemBuilder: (context, index) {
-                    final device = _devices[index];
-                    return ListTile(
-                      leading: const Icon(Icons.bluetooth),
-                      title: Text(
-                        device.name?.isNotEmpty == true
-                            ? device.name!
-                            : 'Dispositivo BLE',
+                    final devices = [..._devices]
+                      ..sort((x, y) {
+                        final px = _provavelEsp32(x) ? 0 : 1;
+                        final py = _provavelEsp32(y) ? 0 : 1;
+                        if (px != py) return px.compareTo(py);
+                        return (y.rssi ?? -999).compareTo(x.rssi ?? -999);
+                      });
+                    final device = devices[index];
+                    final likely = _provavelEsp32(device);
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      color: likely
+                          ? colorScheme.primary.withValues(alpha: .08)
+                          : null,
+                      child: ListTile(
+                        leading: Icon(
+                          likely ? Icons.developer_board : Icons.bluetooth,
+                          color: likely ? colorScheme.primary : null,
+                        ),
+                        title: Text(
+                          device.name?.isNotEmpty == true
+                              ? device.name!
+                              : 'Dispositivo BLE',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          device.deviceId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        trailing: _IndicadorSinal(rssi: device.rssi),
+                        onTap: () => _selectDevice(device),
                       ),
-                      subtitle: Text(device.deviceId),
-                      onTap: () => _selectDevice(device),
                     );
                   },
                 ),
@@ -1231,6 +1318,49 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
           label: Text(_scanning ? 'Buscando...' : 'Buscar dispositivos'),
         ),
       ],
+    );
+  }
+}
+
+class _IndicadorSinal extends StatelessWidget {
+  final int? rssi;
+
+  const _IndicadorSinal({required this.rssi});
+
+  @override
+  Widget build(BuildContext context) {
+    final value = rssi;
+    if (value == null) return const SizedBox.shrink();
+    final bars = value >= -60
+        ? 4
+        : value >= -70
+        ? 3
+        : value >= -80
+        ? 2
+        : 1;
+    final color = bars >= 3
+        ? CoresAplicacao.green
+        : bars == 2
+        ? CoresAplicacao.yellow
+        : CoresAplicacao.red;
+    return Tooltip(
+      message: '$value dBm',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < 4; i++)
+            Container(
+              width: 4,
+              height: 6.0 + i * 4,
+              margin: const EdgeInsets.only(left: 2),
+              decoration: BoxDecoration(
+                color: i < bars ? color : color.withValues(alpha: .2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1262,19 +1392,26 @@ class CabecalhoPagina extends StatelessWidget {
                 title,
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -.3,
                 ),
               ),
-              const SizedBox(height: 5),
+              const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                style: TextStyle(
+                  color: PaletaApp.of(context).textoSuave,
+                  fontSize: 13,
+                ),
               ),
             ],
           ),
         ),
-        if (badge != null) Flexible(child: badge!),
+        if (badge != null) ...[
+          const SizedBox(width: 8),
+          Flexible(child: badge!),
+        ],
       ],
     );
   }
@@ -1289,28 +1426,32 @@ class SeloStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .08),
-        border: Border.all(color: color.withValues(alpha: .65)),
-        borderRadius: BorderRadius.circular(16),
+        color: color.withValues(alpha: .12),
+        border: Border.all(color: color.withValues(alpha: .55)),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 5,
-            height: 5,
+            width: 7,
+            height: 7,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 5),
-          Text(
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
             text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: color,
-              fontSize: 8,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: .4,
+            ),
             ),
           ),
         ],

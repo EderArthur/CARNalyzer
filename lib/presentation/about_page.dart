@@ -28,31 +28,11 @@ class PaginaSobre extends StatelessWidget {
         ? CoresAplicacao.lightBorder
         : CoresAplicacao.border;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 45, 20, 20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+    return ConteudoPagina(
         child: Column(
           children: [
-            Container(
-              width: 66,
-              height: 66,
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(color: borderColor),
-              ),
-              child: const Center(
-                child: Text(
-                  'C',
-                  style: TextStyle(
-                    color: CoresAplicacao.orange,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ),
+            const SizedBox(height: 16),
+            LogoCarnalyzer(size: 76, palette: PaletaApp.of(context)),
             const SizedBox(height: 12),
             Text(
               'CARNalyzer',
@@ -67,7 +47,7 @@ class PaginaSobre extends StatelessWidget {
               'STELLANTIS TEST TOOL',
               style: TextStyle(
                 color: CoresAplicacao.yellow,
-                fontSize: 9,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -91,9 +71,41 @@ class PaginaSobre extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: mutedColor,
-                      fontSize: 9,
+                      fontSize: 12.5,
                       height: 1.5,
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: RotuloCampo('RECURSOS'),
+            ),
+            const SizedBox(height: 8),
+            const CartaoInformativo(
+              child: Column(
+                children: [
+                  _ItemRecurso(
+                    Icons.bluetooth_connected,
+                    'Telemetria ao vivo via ESP32 BLE',
+                  ),
+                  _ItemRecurso(
+                    Icons.dashboard_customize_outlined,
+                    'Painel configurável com sinais do DBC',
+                  ),
+                  _ItemRecurso(
+                    Icons.show_chart,
+                    'Gráficos com até oito sinais, cursor e zoom',
+                  ),
+                  _ItemRecurso(
+                    Icons.file_open_outlined,
+                    'Importação de capturas ASC e BLF',
+                  ),
+                  _ItemRecurso(
+                    Icons.storage_outlined,
+                    'Histórico em SQLite local com exportação',
                   ),
                 ],
               ),
@@ -145,7 +157,7 @@ class PaginaSobre extends StatelessWidget {
                       style: TextStyle(
                         color: textColor,
                         fontWeight: FontWeight.w800,
-                        fontSize: 10,
+                        fontSize: 11,
                       ),
                     ),
                   ),
@@ -155,7 +167,7 @@ class PaginaSobre extends StatelessWidget {
                       'Acessar repositório',
                       style: TextStyle(
                         color: CoresAplicacao.orange,
-                        fontSize: 9,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -165,7 +177,6 @@ class PaginaSobre extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -212,8 +223,8 @@ class LinhaEquipe extends StatelessWidget {
     final mutedColor = Theme.of(context).colorScheme.onSurfaceVariant;
 
     return Container(
-      height: 39,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -223,14 +234,41 @@ class LinhaEquipe extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(role, style: TextStyle(color: mutedColor, fontSize: 9)),
+          Text(role, style: TextStyle(color: mutedColor, fontSize: 13)),
           const Spacer(),
           Text(
             name,
             style: TextStyle(
               color: textColor,
-              fontSize: 9,
+              fontSize: 13,
               fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemRecurso extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _ItemRecurso(this.icon, this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: palette.destaque),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: palette.texto, fontSize: 13),
             ),
           ),
         ],

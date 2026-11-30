@@ -212,45 +212,34 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
         ? 0.0
         : 0.0;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 360;
-        final horizontalPadding = compact ? 14.0 : 20.0;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            12,
-            horizontalPadding,
-            18,
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth:
-                  compact ||
-                      (widget.dashboard?.mode == DashboardMode.expert &&
-                          widget.dashboard?.expertGraph == true)
-                  ? double.infinity
-                  : 420,
-            ),
-            child: Column(
+    final wideContent =
+        widget.dashboard?.mode == DashboardMode.expert &&
+        widget.dashboard?.expertGraph == true;
+    return ConteudoPagina(
+      maxWidth: wideContent ? double.infinity : 640,
+      child: Builder(
+        builder: (context) {
+          return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 CabecalhoPagina(
                   title: 'Telemetria',
                   subtitle: widget.connected
-                      ? '$vehicleLabel • ESP32 BLE conectado • ${widget.year}'
-                      : '$vehicleLabel • ESP32 BLE desconectado • ${widget.year}',
-                  badge: Row(
-                    mainAxisSize: MainAxisSize.min,
+                      ? '$vehicleLabel ${widget.year} • ESP32 conectado'
+                      : '$vehicleLabel ${widget.year} • ESP32 desconectado',
+                  badge: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
                       TextButton.icon(
                         onPressed: widget.onOpenLogs,
-                        icon: const Icon(Icons.list_alt_outlined, size: 14),
+                        icon: const Icon(Icons.list_alt_outlined, size: 16),
                         label: const Text(
                           'LOGS',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -261,7 +250,6 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
                       ),
-                      const SizedBox(width: 6),
                       SeloStatus(
                         text: widget.connected ? 'BLE OK' : 'BLE OFF',
                         color: widget.connected
@@ -327,7 +315,7 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                             'HODÔMETRO TOTAL',
                             style: TextStyle(
                               color: mutedColor,
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -343,8 +331,9 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                             color: isLight
                                 ? CoresAplicacao.primaryBlue
                                 : CoresAplicacao.yellow,
-                            fontSize: 14,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                           formatter: (value) =>
                               '${value.toInt().toString().padLeft(6, '0')} km',
@@ -383,26 +372,27 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                   const SizedBox(height: 12),
                 ],
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 13,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
                   decoration: BoxDecoration(
-                    color: panelColor2,
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: borderColor),
+                    color: recordingActive
+                        ? CoresAplicacao.red.withValues(alpha: .08)
+                        : panelColor2,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: recordingActive
+                          ? CoresAplicacao.red.withValues(alpha: .5)
+                          : borderColor,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: accentColor,
-                          shape: BoxShape.circle,
-                        ),
+                      PontoStatus(
+                        color: accentColor,
+                        size: 12,
+                        glow: recordingActive,
+                        lit: !recordingActive || effectiveSessionSeconds.isEven,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,32 +402,40 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                               style: TextStyle(
                                 color: textColor,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 12,
+                                fontSize: 14,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Sessão: ${_formatSession(effectiveSessionSeconds)}',
-                              style: TextStyle(color: mutedColor, fontSize: 9),
+                              style: TextStyle(
+                                color: mutedColor,
+                                fontSize: 12,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      OutlinedButton(
+                      FilledButton.icon(
                         onPressed: _alternarGravacao,
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: accentColor),
-                          foregroundColor: accentColor,
-                          padding: const EdgeInsets.symmetric(horizontal: 13),
-                          minimumSize: const Size(60, 34),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(7),
-                          ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accentColor,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(110, 42),
                         ),
-                        child: Text(
+                        icon: Icon(
+                          recordingActive
+                              ? Icons.stop_rounded
+                              : Icons.fiber_manual_record,
+                          size: 18,
+                        ),
+                        label: Text(
                           buttonText,
                           style: const TextStyle(
-                            fontSize: 9,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -446,10 +444,9 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                   ),
                 ),
               ],
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
@@ -575,18 +572,18 @@ class CartaoMedidor extends StatelessWidget {
         : const Color(0xFF242429);
 
     return Container(
-      height: 150,
+      height: 170,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border),
       ),
       child: Column(
         children: [
-          const SizedBox(height: 11),
+          const SizedBox(height: 12),
           SizedBox(
-            width: 95,
-            height: 95,
+            width: 110,
+            height: 110,
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: progress),
               duration: const Duration(milliseconds: 800),
@@ -608,15 +605,16 @@ class CartaoMedidor extends StatelessWidget {
                           value: value,
                           style: TextStyle(
                             color: textColor,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           unit,
                           style: TextStyle(
                             color: mutedColor,
-                            fontSize: 8,
+                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -634,8 +632,9 @@ class CartaoMedidor extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: mutedColor,
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
+              letterSpacing: .5,
             ),
           ),
         ],
@@ -668,12 +667,26 @@ class PintorMedidor extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final active = Paint()
-      ..color = color
+      ..shader = SweepGradient(
+        startAngle: 2.35,
+        endAngle: 2.35 + 4.72,
+        colors: [color.withValues(alpha: .55), color],
+        transform: const GradientRotation(0),
+      ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(rect, 2.35, 4.72, false, base);
+    if (progress > 0) {
+      final glow = Paint()
+        ..color = color.withValues(alpha: .25)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 13
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+      canvas.drawArc(rect, 2.35, 4.72 * progress, false, glow);
+    }
     canvas.drawArc(rect, 2.35, 4.72 * progress, false, active);
   }
 
@@ -716,11 +729,11 @@ class CartaoMetrica extends StatelessWidget {
     final decimals = unit == 'V' ? 1 : 0;
 
     return Container(
-      height: 90,
+      height: 104,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -728,9 +741,11 @@ class CartaoMetrica extends StatelessWidget {
         children: [
           Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: mutedColor,
-              fontSize: 8,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -744,8 +759,9 @@ class CartaoMetrica extends StatelessWidget {
                 decimals: decimals,
                 style: TextStyle(
                   color: textColor,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(width: 4),
@@ -753,7 +769,7 @@ class CartaoMetrica extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   unit,
-                  style: TextStyle(color: mutedColor, fontSize: 8),
+                  style: TextStyle(color: mutedColor, fontSize: 12),
                 ),
               ),
             ],
@@ -764,12 +780,12 @@ class CartaoMetrica extends StatelessWidget {
               Icon(
                 Icons.circle,
                 color: available ? CoresAplicacao.green : mutedColor,
-                size: 6,
+                size: 8,
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 5),
               Text(
                 available ? 'Sinal recebido' : 'Sem sinal',
-                style: TextStyle(color: mutedColor, fontSize: 7),
+                style: TextStyle(color: mutedColor, fontSize: 11),
               ),
             ],
           ),

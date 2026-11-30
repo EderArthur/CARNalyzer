@@ -113,6 +113,7 @@ void main() {
             onDeleteLog: (_) async => true,
             onExportDatabase: () async {
               exportCalled = true;
+              return null;
             },
           ),
         ),

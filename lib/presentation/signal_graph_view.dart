@@ -473,7 +473,7 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                   if (file != null)
                     Text(
                       '${file.count} frames • ${file.duration.toStringAsFixed(1)} s • análise offline, separada da gravação ao vivo',
-                      style: const TextStyle(fontSize: 10),
+                      style: const TextStyle(fontSize: 11),
                     ),
                   if (analysis?.loading == true) ...[
                     LinearProgressIndicator(
@@ -693,7 +693,7 @@ class _SignalGraphViewState extends State<SignalGraphView> {
             ),
           Text(
             'Cursor: ${cursor.toStringAsFixed(3)} s • ${_pan ? 'arraste para deslocar' : 'toque/arraste para medir'} • pinça para zoom',
-            style: const TextStyle(fontSize: 10),
+            style: const TextStyle(fontSize: 11),
           ),
           Slider(
             value: cursor.clamp(start, end),
@@ -723,7 +723,7 @@ class _SignalGraphViewState extends State<SignalGraphView> {
           ),
           const Text(
             'Escalas individuais. Toque em um sinal para exibir seu eixo Y; a amplitude visual de unidades diferentes não é diretamente comparável.',
-            style: TextStyle(fontSize: 10),
+            style: TextStyle(fontSize: 11),
           ),
           for (final key in keys)
             Builder(
@@ -789,14 +789,14 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 10.5,
                                     color: Colors.white70,
                                   ),
                                 ),
                                 Text(
                                   'Y: ${scales[key]!.min.toStringAsFixed(2)} … ${scales[key]!.max.toStringAsFixed(2)}',
                                   style: const TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 10.5,
                                     color: Colors.white70,
                                   ),
                                 ),
@@ -918,7 +918,7 @@ class _MultiSignalPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: value,
-          style: TextStyle(fontSize: 9, color: color, fontFamily: 'monospace'),
+          style: TextStyle(fontSize: 10.5, color: color, fontFamily: 'monospace'),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,

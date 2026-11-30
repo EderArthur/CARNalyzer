@@ -165,7 +165,7 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             '— indica sinal indisponível ou sem atualização há mais de 5 s.',
-            style: TextStyle(fontSize: 10),
+            style: TextStyle(fontSize: 11),
           ),
         ],
       ],
@@ -299,7 +299,7 @@ class _DashboardSignalCard extends StatelessWidget {
             if (card.display == DashboardDisplay.odometer)
               const Text(
                 'Leitura absoluta do sinal',
-                style: TextStyle(fontSize: 10),
+                style: TextStyle(fontSize: 11),
               ),
             if (card.display == DashboardDisplay.chart) ...[
               const SizedBox(height: 8),
@@ -318,7 +318,7 @@ class _DashboardSignalCard extends StatelessWidget {
               ),
               Text(
                 '${card.minimum} a ${card.maximum} $unit • últimas 120 amostras',
-                style: const TextStyle(fontSize: 10),
+                style: const TextStyle(fontSize: 11),
               ),
             ],
             const SizedBox(height: 4),
@@ -328,7 +328,7 @@ class _DashboardSignalCard extends StatelessWidget {
                   : available
                   ? 'Sinal recebido'
                   : 'Sem sinal',
-              style: const TextStyle(fontSize: 9),
+              style: const TextStyle(fontSize: 10.5),
             ),
           ],
         ),

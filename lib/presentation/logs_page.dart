@@ -1,18 +1,5 @@
 part of '../main.dart';
 
-class PaginaRegistro extends StatelessWidget {
-  const PaginaRegistro({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = Theme.of(context).colorScheme.onSurface;
-
-    return Center(
-      child: Text('Registro', style: TextStyle(color: textColor, fontSize: 22)),
-    );
-  }
-}
-
 class PaginaLogs extends StatefulWidget {
   final List<EntradaLog> logs;
   final LogAnalysisController? analysis;
@@ -21,7 +8,10 @@ class PaginaLogs extends StatefulWidget {
   final Future<List<FrameCan>> Function(int logId)? onLoadCanFrames;
   final Future<void> Function(EntradaLog log) onUpdateLog;
   final Future<bool> Function(EntradaLog log) onDeleteLog;
-  final Future<void> Function()? onExportDatabase;
+  /// Exporta o banco; retorna `false` se o usuário cancelar o salvamento.
+  final Future<Object?> Function()? onExportDatabase;
+  final Future<bool> Function(Uint8List bytes, String name, String mimeType)?
+  onSaveFile;
 
   const PaginaLogs({
     super.key,
@@ -33,6 +23,7 @@ class PaginaLogs extends StatefulWidget {
     required this.onUpdateLog,
     required this.onDeleteLog,
     this.onExportDatabase,
+    this.onSaveFile,
   });
 
   @override
@@ -46,6 +37,133 @@ class _PaginaLogsState extends State<PaginaLogs> {
   bool _isLoadingFrames = false;
   bool _isExportingDatabase = false;
   String? _frameLoadError;
+  String _busca = '';
+  _FiltroLog _filtro = _FiltroLog.todos;
+  int _limiteTelemetria = _passoLinhas;
+  int _limiteCan = _passoLinhas;
+
+  static const _passoLinhas = 100;
+
+  bool _modoSelecao = false;
+  final Set<int> _selecionados = {};
+  bool _gerandoPdf = false;
+  String? _exportando;
+
+  int _chave(int index) => widget.logs[index].id ?? -(index + 1);
+
+  Future<bool> _salvar(Uint8List bytes, String name, String mime) =>
+      (widget.onSaveFile ?? salvarArquivo)(bytes, name, mime);
+
+  Future<void> _exportarLog(EntradaLog log, String formato) async {
+    if (_exportando != null) return;
+    final base = ExportadorLog.nomeBase(log);
+    setState(() => _exportando = formato);
+    try {
+      final (bytes, name, mime) = switch (formato) {
+        'pdf' => (
+          await gerarRelatorioPdf([
+            DadosRelatorioLog(
+              log: log,
+              telemetria: _selectedFrames,
+              can: _selectedCanFrames,
+            ),
+          ]),
+          '$base.pdf',
+          'application/pdf',
+        ),
+        'csv_telemetria' => (
+          ExportadorLog.csvTelemetria(_selectedFrames),
+          '${base}_telemetria.csv',
+          'text/csv',
+        ),
+        'csv_can' => (
+          ExportadorLog.csvCan(_selectedCanFrames),
+          '${base}_can.csv',
+          'text/csv',
+        ),
+        'asc' => (
+          ExportadorLog.asc(log, _selectedCanFrames),
+          '$base.asc',
+          'text/plain',
+        ),
+        _ => (
+          ExportadorLog.json(log, _selectedFrames, _selectedCanFrames),
+          '$base.json',
+          'application/json',
+        ),
+      };
+      final saved = await _salvar(bytes, name, mime);
+      if (!mounted || !saved) return;
+      mostrarAviso(context, 'Arquivo $name salvo.', tipo: TipoAviso.sucesso);
+    } catch (error, stackTrace) {
+      debugPrint('Não foi possível exportar o log: $error\n$stackTrace');
+      if (!mounted) return;
+      mostrarAviso(
+        context,
+        'Não foi possível exportar o log: $error',
+        tipo: TipoAviso.erro,
+      );
+    } finally {
+      if (mounted) setState(() => _exportando = null);
+    }
+  }
+
+  Future<void> _gerarPdfSelecionados() async {
+    if (_gerandoPdf) return;
+    final indices = [
+      for (var i = 0; i < widget.logs.length; i++)
+        if (_selecionados.contains(_chave(i))) i,
+    ];
+    if (indices.isEmpty) return;
+    setState(() => _gerandoPdf = true);
+    try {
+      final itens = <DadosRelatorioLog>[];
+      for (final index in indices) {
+        final log = widget.logs[index];
+        final id = log.id;
+        final loadFrames = widget.onLoadFrames;
+        final loadCan = widget.onLoadCanFrames;
+        itens.add(
+          DadosRelatorioLog(
+            log: log,
+            telemetria: id == null || loadFrames == null
+                ? const []
+                : await loadFrames(id),
+            can: id == null || loadCan == null ? const [] : await loadCan(id),
+          ),
+        );
+      }
+      final bytes = await gerarRelatorioPdf(itens);
+      final now = DateTime.now();
+      final stamp =
+          '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}'
+          '_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}';
+      final name = itens.length == 1
+          ? '${ExportadorLog.nomeBase(itens.single.log)}.pdf'
+          : 'carnalyzer_relatorio_${itens.length}_logs_$stamp.pdf';
+      final saved = await _salvar(bytes, name, 'application/pdf');
+      if (!mounted || !saved) return;
+      setState(() {
+        _modoSelecao = false;
+        _selecionados.clear();
+      });
+      mostrarAviso(
+        context,
+        'Relatório com ${itens.length} log(s) salvo em $name.',
+        tipo: TipoAviso.sucesso,
+      );
+    } catch (error, stackTrace) {
+      debugPrint('Não foi possível gerar o PDF: $error\n$stackTrace');
+      if (!mounted) return;
+      mostrarAviso(
+        context,
+        'Não foi possível gerar o PDF: $error',
+        tipo: TipoAviso.erro,
+      );
+    } finally {
+      if (mounted) setState(() => _gerandoPdf = false);
+    }
+  }
 
   Future<void> _exportarBanco() async {
     final exportDatabase = widget.onExportDatabase;
@@ -53,18 +171,22 @@ class _PaginaLogsState extends State<PaginaLogs> {
 
     setState(() => _isExportingDatabase = true);
     try {
-      await exportDatabase();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Banco SQLite baixado com sucesso.')),
+      final result = await exportDatabase();
+      if (!mounted || result == false) return;
+      mostrarAviso(
+        context,
+        'Banco SQLite baixado com sucesso.',
+        tipo: TipoAviso.sucesso,
       );
     } on Exception catch (error, stackTrace) {
       debugPrint(
         'Não foi possível exportar o banco SQLite: $error\n$stackTrace',
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Não foi possível exportar o banco: $error')),
+      mostrarAviso(
+        context,
+        'Não foi possível exportar o banco: $error',
+        tipo: TipoAviso.erro,
       );
     } finally {
       if (mounted) setState(() => _isExportingDatabase = false);
@@ -74,6 +196,8 @@ class _PaginaLogsState extends State<PaginaLogs> {
   @override
   void didUpdateWidget(covariant PaginaLogs oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final keys = {for (var i = 0; i < widget.logs.length; i++) _chave(i)};
+    _selecionados.removeWhere((key) => !keys.contains(key));
     final index = selectedIndex;
     if (index == null || index >= oldWidget.logs.length) return;
 
@@ -93,29 +217,6 @@ class _PaginaLogsState extends State<PaginaLogs> {
     }
   }
 
-  List<Map<String, String>> get rows {
-    if (widget.logs.isEmpty) {
-      return const [];
-    }
-
-    return widget.logs.asMap().entries.map((entry) {
-      final log = entry.value;
-      final seconds = log.durationSeconds;
-      final hours = seconds ~/ 3600;
-      final minutes = (seconds % 3600) ~/ 60;
-      final remainingSeconds = seconds % 60;
-      final time =
-          '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
-
-      return {
-        'time': time,
-        'id': log.id?.toString() ?? entry.key.toString(),
-        'name': log.vehicle,
-        'data': log.timestamp,
-      };
-    }).toList();
-  }
-
   Future<void> _abrirLog(int index) async {
     if (selectedIndex == index) {
       setState(() {
@@ -131,7 +232,10 @@ class _PaginaLogsState extends State<PaginaLogs> {
     final log = widget.logs[index];
     setState(() {
       selectedIndex = index;
+      _limiteTelemetria = _passoLinhas;
+      _limiteCan = _passoLinhas;
       _selectedFrames = const [];
+      _selectedCanFrames = const [];
       _isLoadingFrames =
           log.id != null &&
           (widget.onLoadFrames != null || widget.onLoadCanFrames != null);
@@ -275,16 +379,23 @@ class _PaginaLogsState extends State<PaginaLogs> {
     final confirmou = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        icon: const Icon(Icons.delete_outline, color: CoresAplicacao.red),
         title: const Text('Excluir log?'),
-        content: const Text('Este log gravado será excluído permanentemente.'),
+        content: Text(
+          '"${log.vehicle}" (${log.timestamp}) e todos os frames gravados '
+          'serão excluídos permanentemente.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('Cancelar'),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: CoresAplicacao.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: CoresAplicacao.red,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Excluir'),
           ),
         ],
@@ -309,68 +420,82 @@ class _PaginaLogsState extends State<PaginaLogs> {
     }
   }
 
+  static String _duracao(int seconds) {
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    final rest = seconds % 60;
+    return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}:${rest.toString().padLeft(2, '0')}';
+  }
+
+  static String _horario(DateTime value) =>
+      value.toLocal().toString().split('.').first;
+
+  bool _correspondeFiltro(EntradaLog log) {
+    final matchesFilter = switch (_filtro) {
+      _FiltroLog.todos => true,
+      _FiltroLog.concluidos => log.status == EntradaLog.completedStatus,
+      _FiltroLog.interrompidos => log.status == EntradaLog.interruptedStatus,
+      _FiltroLog.simulacao => log.sourceDevice == 'simulation',
+    };
+    if (!matchesFilter) return false;
+    final query = _busca.trim().toLowerCase();
+    if (query.isEmpty) return true;
+    return log.vehicle.toLowerCase().contains(query) ||
+        log.summary.toLowerCase().contains(query) ||
+        log.timestamp.toLowerCase().contains(query) ||
+        (log.sourceDevice ?? '').toLowerCase().contains(query);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    final surfaceColor = isLight
-        ? CoresAplicacao.lightSurface
-        : CoresAplicacao.surface;
-    final surfaceColor2 = isLight
-        ? CoresAplicacao.lightSurface2
-        : CoresAplicacao.surface2;
-    final borderColor = isLight
-        ? CoresAplicacao.lightBorder
-        : CoresAplicacao.border;
-    final textColor = isLight ? CoresAplicacao.lightText : CoresAplicacao.text;
-    final mutedColor = isLight
-        ? CoresAplicacao.lightMuted
-        : CoresAplicacao.muted;
-    final buttonColor = isLight
-        ? CoresAplicacao.primaryBlue
-        : CoresAplicacao.orange;
-    final logRows = rows;
-    final selectedRow =
-        selectedIndex == null || selectedIndex! >= logRows.length
-        ? null
-        : logRows[selectedIndex!];
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CabecalhoPagina(
-              title: 'Logs',
-              subtitle: 'Suas gravações e arquivos de outras ferramentas',
-              badge: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: buttonColor.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: buttonColor.withValues(alpha: .35)),
-                ),
-                child: Text(
-                  '${logRows.length}',
-                  style: TextStyle(
-                    color: buttonColor,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 9,
-                  ),
-                ),
-              ),
+    final palette = PaletaApp.of(context);
+    final visible = [
+      for (var i = 0; i < widget.logs.length; i++)
+        if (_correspondeFiltro(widget.logs[i])) i,
+    ];
+    final totalSeconds = widget.logs.fold<int>(
+      0,
+      (sum, log) => sum + log.durationSeconds,
+    );
+
+    return ConteudoPagina(
+      maxWidth: 880,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CabecalhoPagina(
+            title: 'Logs',
+            subtitle: 'Suas gravações e arquivos de outras ferramentas',
+            badge: SeloStatus(
+              text: '${widget.logs.length} SESSÕES',
+              color: palette.destaque,
             ),
-            if (widget.analysis != null) ...[
-              const SizedBox(height: 12),
-              LogImportPanel(
-                controller: widget.analysis!,
-                onOpened: widget.onAnalyzeFile,
+          ),
+          if (widget.analysis != null) ...[
+            const SizedBox(height: 14),
+            LogImportPanel(
+              controller: widget.analysis!,
+              onOpened: widget.onAnalyzeFile,
+            ),
+          ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              InfoChip(
+                icon: Icons.folder_open_outlined,
+                label: 'Sessões',
+                value: '${widget.logs.length}',
               ),
-            ],
-            if (widget.onExportDatabase != null) ...[
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
+              InfoChip(
+                icon: Icons.timer_outlined,
+                label: 'Tempo gravado',
+                value: _duracao(totalSeconds),
+              ),
+              if (widget.onExportDatabase != null)
+                OutlinedButton.icon(
                   onPressed: _isExportingDatabase ? null : _exportarBanco,
                   icon: _isExportingDatabase
                       ? const SizedBox(
@@ -378,458 +503,706 @@ class _PaginaLogsState extends State<PaginaLogs> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.download_outlined),
+                      : const Icon(Icons.download_outlined, size: 18),
                   label: Text(
                     _isExportingDatabase
                         ? 'Preparando banco...'
                         : 'Baixar banco SQLite (.db)',
                   ),
                 ),
-              ),
             ],
-            const SizedBox(height: 18),
-            if (logRows.isEmpty)
-              Center(
-                child: Text(
-                  'Nenhum log gravado ainda.',
-                  style: TextStyle(color: mutedColor, fontSize: 12),
-                ),
-              )
-            else ...[
-              Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: borderColor),
-                ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: logRows.length,
-                  separatorBuilder: (_, __) =>
-                      Divider(height: 1, color: borderColor),
-                  itemBuilder: (context, index) {
-                    final item = logRows[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item['name'] ?? '',
-                              style: TextStyle(
-                                color: textColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          TextButton(
-                            onPressed: () => _abrirLog(index),
-                            style: TextButton.styleFrom(
-                              foregroundColor: buttonColor,
-                            ),
-                            child: const Text(
-                              'Visualizar',
-                              style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => _editarLog(index),
-                            tooltip: 'Editar log',
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            onPressed: () => _confirmarExclusao(index),
-                            tooltip: 'Excluir log',
-                            color: CoresAplicacao.red,
-                            icon: const Icon(Icons.delete_outline),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+          ),
+          if (widget.logs.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            TextField(
+              onChanged: (value) => setState(() => _busca = value),
+              decoration: InputDecoration(
+                hintText: 'Buscar por veículo, resumo, data ou dispositivo',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _busca.isEmpty
+                    ? null
+                    : const Icon(Icons.filter_alt, size: 18),
               ),
-              const SizedBox(height: 14),
-              if (selectedRow != null)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 360),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: surfaceColor2,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final filtro in _FiltroLog.values)
+                  ChoiceChip(
+                    label: Text(filtro.rotulo),
+                    selected: _filtro == filtro,
+                    onSelected: (_) => setState(() => _filtro = filtro),
+                  ),
+                if (!_modoSelecao)
+                  ActionChip(
+                    avatar: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: const Text('Selecionar para PDF'),
+                    onPressed: () => setState(() {
+                      _modoSelecao = true;
+                      selectedIndex = null;
+                    }),
+                  ),
+              ],
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              child: _modoSelecao
+                  ? _barraSelecao(palette, visible)
+                  : const SizedBox(width: double.infinity),
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (widget.logs.isEmpty)
+            const _EstadoVazio(
+              icon: Icons.inbox_outlined,
+              title: 'Nenhum log gravado ainda.',
+              message:
+                  'Inicie uma gravação na aba Telemetria ou abra um arquivo ASC/BLF acima.',
+            )
+          else if (visible.isEmpty)
+            const _EstadoVazio(
+              icon: Icons.search_off,
+              title: 'Nenhum log corresponde à busca.',
+              message: 'Ajuste o texto ou o filtro selecionado.',
+            )
+          else
+            for (final index in visible) ...[
+              _itemLog(context, palette, index),
+              const SizedBox(height: 10),
+            ],
+        ],
+      ),
+    );
+  }
+
+  Widget _barraSelecao(PaletaApp palette, List<int> visible) {
+    final visibleKeys = [for (final i in visible) _chave(i)];
+    final selectedVisible = visibleKeys.where(_selecionados.contains).length;
+    final allValue = selectedVisible == 0
+        ? false
+        : selectedVisible == visibleKeys.length
+        ? true
+        : null;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: palette.destaque.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: palette.destaque.withValues(alpha: .4)),
+      ),
+      child: Row(
+        children: [
+          Checkbox(
+            tristate: true,
+            value: allValue,
+            onChanged: (_) => setState(() {
+              if (allValue == true) {
+                _selecionados.removeAll(visibleKeys);
+              } else {
+                _selecionados.addAll(visibleKeys);
+              }
+            }),
+          ),
+          Expanded(
+            child: Text(
+              _selecionados.isEmpty
+                  ? 'Toque nos logs para selecionar'
+                  : '${_selecionados.length} selecionado(s)',
+              style: TextStyle(
+                color: palette.texto,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: _gerandoPdf
+                ? null
+                : () => setState(() {
+                    _modoSelecao = false;
+                    _selecionados.clear();
+                  }),
+            child: const Text('Cancelar'),
+          ),
+          const SizedBox(width: 4),
+          FilledButton.icon(
+            onPressed: _selecionados.isEmpty || _gerandoPdf
+                ? null
+                : _gerarPdfSelecionados,
+            icon: _gerandoPdf
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
                     ),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Registro de Log',
-                            style: TextStyle(
-                              color: textColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined, size: 18),
+            label: Text(_gerandoPdf ? 'Gerando...' : 'Gerar PDF'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemLog(BuildContext context, PaletaApp palette, int index) {
+    final log = widget.logs[index];
+    final selected = selectedIndex == index;
+    final status = _StatusVisual.de(log);
+    final simulated = log.sourceDevice == 'simulation';
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        color: palette.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: selected ? palette.destaque : palette.borda,
+          width: selected ? 1.4 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: _modoSelecao
+                ? () => setState(() {
+                    final key = _chave(index);
+                    if (!_selecionados.remove(key)) _selecionados.add(key);
+                  })
+                : () => _abrirLog(index),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+              child: Row(
+                children: [
+                  if (_modoSelecao)
+                    Checkbox(
+                      value: _selecionados.contains(_chave(index)),
+                      onChanged: (value) => setState(() {
+                        final key = _chave(index);
+                        if (value == true) {
+                          _selecionados.add(key);
+                        } else {
+                          _selecionados.remove(key);
+                        }
+                      }),
+                    )
+                  else
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: status.color.withValues(alpha: .12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      simulated ? Icons.science_outlined : status.icon,
+                      color: status.color,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          log.vehicle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: palette.texto,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
                           ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              _DetailChip(
-                                label: 'Veículo',
-                                value: selectedRow['name'] ?? '',
-                                color: buttonColor,
-                                textColor: textColor,
-                              ),
-                              _DetailChip(
-                                label: 'Duração',
-                                value: selectedRow['time'] ?? '',
-                                color: isLight
-                                    ? CoresAplicacao.lightSurface
-                                    : CoresAplicacao.surface,
-                                textColor: textColor,
-                              ),
-                              _DetailChip(
-                                label: 'Data',
-                                value: selectedRow['data'] ?? '',
-                                color: isLight
-                                    ? CoresAplicacao.lightSurface
-                                    : CoresAplicacao.surface,
-                                textColor: textColor,
-                              ),
-                              _DetailChip(
-                                label: 'Resumo',
-                                value: widget.logs[selectedIndex!].summary,
-                                color: isLight
-                                    ? CoresAplicacao.lightSurface
-                                    : CoresAplicacao.surface,
-                                textColor: textColor,
-                              ),
-                              _DetailChip(
-                                label: 'Estado',
-                                value: widget.logs[selectedIndex!].status,
-                                color: isLight
-                                    ? CoresAplicacao.lightSurface
-                                    : CoresAplicacao.surface,
-                                textColor: textColor,
-                              ),
-                              if (widget.logs[selectedIndex!].sourceDevice !=
-                                  null)
-                                _DetailChip(
-                                  label: 'Dispositivo BLE',
-                                  value:
-                                      widget.logs[selectedIndex!].sourceDevice!,
-                                  color: isLight
-                                      ? CoresAplicacao.lightSurface
-                                      : CoresAplicacao.surface,
-                                  textColor: textColor,
-                                ),
-                            ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${log.timestamp} • ${_duracao(log.durationSeconds)}',
+                          style: TextStyle(
+                            color: palette.textoSuave,
+                            fontSize: 12,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Frames de telemetria (${_selectedFrames.length})',
-                            style: TextStyle(
-                              color: textColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: SeloStatus(
+                            text: status.label,
+                            color: status.color,
                           ),
-                          const SizedBox(height: 8),
-                          if (_isLoadingFrames)
-                            const Center(child: CircularProgressIndicator())
-                          else if (_frameLoadError != null)
-                            Text(
-                              'Não foi possível carregar os frames: $_frameLoadError',
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                                fontSize: 10,
-                              ),
-                            )
-                          else if (_selectedFrames.isEmpty)
-                            Text(
-                              'Nenhum frame de telemetria foi salvo nesta gravação.',
-                              style: TextStyle(color: mutedColor, fontSize: 10),
-                            )
-                          else
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: DataTable(
-                                columnSpacing: 14,
-                                horizontalMargin: 0,
-                                headingRowColor: WidgetStatePropertyAll(
-                                  buttonColor.withValues(alpha: .12),
-                                ),
-                                columns:
-                                    [
-                                          'Horário',
-                                          'Velocidade km/h',
-                                          'RPM',
-                                          'Odômetro km',
-                                          'Temp. °C',
-                                          'Bateria V',
-                                        ]
-                                        .map(
-                                          (label) => DataColumn(
-                                            label: Text(
-                                              label,
-                                              style: TextStyle(
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w800,
-                                                color: textColor,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                rows: _selectedFrames
-                                    .map(
-                                      (frame) => DataRow(
-                                        cells:
-                                            [
-                                                  frame.capturedAt
-                                                      .toLocal()
-                                                      .toString()
-                                                      .split('.')
-                                                      .first,
-                                                  frame.speedKmh
-                                                      .toStringAsFixed(1),
-                                                  frame.rpm.toStringAsFixed(0),
-                                                  frame.odometerKm
-                                                      .toStringAsFixed(2),
-                                                  frame.coolantTempC
-                                                      .toStringAsFixed(1),
-                                                  frame.batteryVoltage
-                                                      .toStringAsFixed(1),
-                                                ]
-                                                .map(
-                                                  (value) => DataCell(
-                                                    Text(
-                                                      value,
-                                                      style: TextStyle(
-                                                        color: textColor,
-                                                        fontSize: 9,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )
-                                                .toList(),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Frames CAN (${_selectedCanFrames.length})',
-                            style: TextStyle(
-                              color: textColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          if (_selectedCanFrames.isEmpty)
-                            Text(
-                              'Nenhum frame CAN recebido nesta gravação.',
-                              style: TextStyle(color: mutedColor, fontSize: 10),
-                            )
-                          else
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: DataTable(
-                                columnSpacing: 14,
-                                horizontalMargin: 0,
-                                headingRowColor: WidgetStatePropertyAll(
-                                  buttonColor.withValues(alpha: .12),
-                                ),
-                                columns:
-                                    [
-                                          'Horário',
-                                          'ID',
-                                          'Tipo',
-                                          'RTR',
-                                          'DLC',
-                                          'Dados (hex)',
-                                        ]
-                                        .map(
-                                          (label) => DataColumn(
-                                            label: Text(
-                                              label,
-                                              style: TextStyle(
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w800,
-                                                color: textColor,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                        .toList(),
-                                rows: _selectedCanFrames
-                                    .map(
-                                      (frame) => DataRow(
-                                        cells:
-                                            [
-                                                  frame.capturedAt
-                                                      .toLocal()
-                                                      .toString()
-                                                      .split('.')
-                                                      .first,
-                                                  frame.formattedCanId,
-                                                  frame.extended
-                                                      ? 'Estendido'
-                                                      : 'Padrão',
-                                                  frame.remoteRequest
-                                                      ? 'Sim'
-                                                      : 'Não',
-                                                  frame.dlc.toString(),
-                                                  frame.dataHex.isEmpty
-                                                      ? '—'
-                                                      : frame.dataHex,
-                                                ]
-                                                .map(
-                                                  (value) => DataCell(
-                                                    Text(
-                                                      value,
-                                                      style: TextStyle(
-                                                        color: textColor,
-                                                        fontSize: 9,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                )
-                                                .toList(),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ),
-                          const SizedBox(height: 14),
-                          Material(
-                            color: surfaceColor2,
-                            borderRadius: BorderRadius.circular(8),
-                            clipBehavior: Clip.antiAlias,
-                            child: ExpansionTile(
-                              tilePadding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              title: Text(
-                                'Ver dados persistidos (JSON)',
-                                style: TextStyle(
-                                  color: textColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: SelectableText(
-                                    const JsonEncoder.withIndent('  ').convert({
-                                      'logs': [
-                                        {
-                                          'id': widget.logs[selectedIndex!].id,
-                                          ...widget.logs[selectedIndex!]
-                                              .toMap(),
-                                        },
-                                      ],
-                                      'log_frames': _selectedFrames
-                                          .map(
-                                            (frame) => {
-                                              'id': frame.id,
-                                              ...frame.toMap(),
-                                            },
-                                          )
-                                          .toList(),
-                                      'can_frames': _selectedCanFrames
-                                          .map(
-                                            (frame) => {
-                                              'id': frame.id,
-                                              ...frame.toMap(),
-                                            },
-                                          )
-                                          .toList(),
-                                    }),
-                                    style: TextStyle(
-                                      color: textColor,
-                                      fontSize: 10,
-                                      fontFamily: 'monospace',
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_modoSelecao)
+                    const SizedBox(width: 8)
+                  else if (MediaQuery.sizeOf(context).width < 420)
+                    IconButton(
+                      tooltip: 'Visualizar',
+                      onPressed: () => _abrirLog(index),
+                      color: palette.destaque,
+                      icon: Icon(
+                        selected ? Icons.expand_less : Icons.expand_more,
                       ),
+                    )
+                  else
+                    TextButton.icon(
+                      onPressed: () => _abrirLog(index),
+                      icon: Icon(
+                        selected ? Icons.expand_less : Icons.expand_more,
+                        size: 18,
+                      ),
+                      label: const Text('Visualizar'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: palette.destaque,
+                      ),
+                    ),
+                  if (!_modoSelecao)
+                  PopupMenuButton<String>(
+                    tooltip: 'Mais ações',
+                    onSelected: (value) {
+                      if (value == 'edit') _editarLog(index);
+                      if (value == 'delete') _confirmarExclusao(index);
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('Editar log'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(
+                            Icons.delete_outline,
+                            color: CoresAplicacao.red,
+                          ),
+                          title: Text(
+                            'Excluir log',
+                            style: TextStyle(color: CoresAplicacao.red),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            alignment: Alignment.topCenter,
+            child: selected && !_modoSelecao
+                ? _detalhes(context, palette, log)
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detalhes(BuildContext context, PaletaApp palette, EntradaLog log) {
+    final titleStyle = TextStyle(
+      color: palette.texto,
+      fontSize: 13,
+      fontWeight: FontWeight.w800,
+    );
+    final mutedStyle = TextStyle(color: palette.textoSuave, fontSize: 12);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: palette.borda)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 10),
+          Text('Registro de Log', style: titleStyle),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              InfoChip(
+                icon: Icons.directions_car_outlined,
+                label: 'Veículo',
+                value: log.vehicle,
+                accent: palette.destaque,
+              ),
+              InfoChip(
+                icon: Icons.timer_outlined,
+                label: 'Duração',
+                value: _duracao(log.durationSeconds),
+              ),
+              InfoChip(
+                icon: Icons.event_outlined,
+                label: 'Data',
+                value: log.timestamp,
+              ),
+              InfoChip(
+                icon: Icons.flag_outlined,
+                label: 'Estado',
+                value: _StatusVisual.de(log).label,
+                accent: _StatusVisual.de(log).color,
+              ),
+              if (log.sourceDevice != null)
+                InfoChip(
+                  icon: Icons.bluetooth,
+                  label: 'Dispositivo BLE',
+                  value: log.sourceDevice!,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(log.summary, style: mutedStyle),
+          const SizedBox(height: 12),
+          Text('Exportar', style: titleStyle),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (formato, icon, label) in const [
+                ('pdf', Icons.picture_as_pdf_outlined, 'PDF'),
+                ('csv_telemetria', Icons.table_chart_outlined, 'CSV telemetria'),
+                ('csv_can', Icons.grid_on_outlined, 'CSV CAN'),
+                ('asc', Icons.description_outlined, 'ASC (Vector)'),
+                ('json', Icons.data_object, 'JSON'),
+              ])
+                OutlinedButton.icon(
+                  onPressed: _isLoadingFrames || _exportando != null
+                      ? null
+                      : () => _exportarLog(log, formato),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  icon: _exportando == formato
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(icon, size: 16),
+                  label: Text(label),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Frames de telemetria (${_selectedFrames.length})',
+            style: titleStyle,
+          ),
+          const SizedBox(height: 8),
+          if (_isLoadingFrames)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_frameLoadError != null)
+            Text(
+              'Não foi possível carregar os frames: $_frameLoadError',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.error,
+                fontSize: 12,
+              ),
+            )
+          else if (_selectedFrames.isEmpty)
+            Text(
+              'Nenhum frame de telemetria foi salvo nesta gravação.',
+              style: mutedStyle,
+            )
+          else
+            _TabelaFrames(
+              palette: palette,
+              columns: const [
+                'Horário',
+                'Velocidade km/h',
+                'RPM',
+                'Odômetro km',
+                'Temp. °C',
+                'Bateria V',
+              ],
+              total: _selectedFrames.length,
+              limit: _limiteTelemetria,
+              onShowMore: () =>
+                  setState(() => _limiteTelemetria += _passoLinhas * 4),
+              rows: [
+                for (final frame in _selectedFrames.take(_limiteTelemetria))
+                  [
+                    _horario(frame.capturedAt),
+                    frame.speedKmh.toStringAsFixed(1),
+                    frame.rpm.toStringAsFixed(0),
+                    frame.odometerKm.toStringAsFixed(2),
+                    frame.coolantTempC.toStringAsFixed(1),
+                    frame.batteryVoltage.toStringAsFixed(1),
+                  ],
+              ],
+            ),
+          const SizedBox(height: 16),
+          Text('Frames CAN (${_selectedCanFrames.length})', style: titleStyle),
+          const SizedBox(height: 8),
+          if (_isLoadingFrames)
+            const SizedBox.shrink()
+          else if (_selectedCanFrames.isEmpty)
+            Text('Nenhum frame CAN recebido nesta gravação.', style: mutedStyle)
+          else
+            _TabelaFrames(
+              palette: palette,
+              monospace: true,
+              columns: const ['Horário', 'ID', 'Tipo', 'RTR', 'DLC', 'Dados (hex)'],
+              total: _selectedCanFrames.length,
+              limit: _limiteCan,
+              onShowMore: () => setState(() => _limiteCan += _passoLinhas * 4),
+              rows: [
+                for (final frame in _selectedCanFrames.take(_limiteCan))
+                  [
+                    _horario(frame.capturedAt),
+                    frame.formattedCanId,
+                    frame.extended ? 'Estendido' : 'Padrão',
+                    frame.remoteRequest ? 'Sim' : 'Não',
+                    frame.dlc.toString(),
+                    frame.dataHex.isEmpty ? '—' : frame.dataHex,
+                  ],
+              ],
+            ),
+          const SizedBox(height: 14),
+          Material(
+            color: palette.superficie2,
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+              leading: const Icon(Icons.data_object, size: 18),
+              title: Text('Ver dados persistidos (JSON)', style: titleStyle),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SelectableText(
+                    const JsonEncoder.withIndent('  ').convert({
+                      'logs': [
+                        {'id': log.id, ...log.toMap()},
+                      ],
+                      'log_frames': _selectedFrames
+                          .map((frame) => {'id': frame.id, ...frame.toMap()})
+                          .toList(),
+                      'can_frames': _selectedCanFrames
+                          .map((frame) => {'id': frame.id, ...frame.toMap()})
+                          .toList(),
+                    }),
+                    style: TextStyle(
+                      color: palette.texto,
+                      fontSize: 12,
+                      fontFamily: 'monospace',
                     ),
                   ),
                 ),
-            ],
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _DetailChip extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color color;
-  final Color textColor;
+enum _FiltroLog {
+  todos('Todos'),
+  concluidos('Concluídos'),
+  interrompidos('Interrompidos'),
+  simulacao('Simulação');
 
-  const _DetailChip({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.textColor,
+  final String rotulo;
+  const _FiltroLog(this.rotulo);
+}
+
+class _StatusVisual {
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  const _StatusVisual(this.label, this.color, this.icon);
+
+  static _StatusVisual de(EntradaLog log) => switch (log.status) {
+    EntradaLog.recordingStatus => const _StatusVisual(
+      'GRAVANDO',
+      CoresAplicacao.red,
+      Icons.fiber_manual_record,
+    ),
+    EntradaLog.interruptedStatus => const _StatusVisual(
+      'INTERROMPIDO',
+      CoresAplicacao.yellow,
+      Icons.warning_amber_rounded,
+    ),
+    _ => const _StatusVisual(
+      'CONCLUÍDO',
+      CoresAplicacao.green,
+      Icons.check_circle_outline,
+    ),
+  };
+}
+
+class _EstadoVazio extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+
+  const _EstadoVazio({
+    required this.icon,
+    required this.title,
+    required this.message,
   });
 
   @override
   Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: textColor.withValues(alpha: .18)),
+        color: palette.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.borda),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Icon(icon, size: 44, color: palette.textoSuave),
+          const SizedBox(height: 10),
           Text(
-            label,
+            title,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              color: textColor.withValues(alpha: .75),
-              fontSize: 8,
-              fontWeight: FontWeight.w700,
+              color: palette.texto,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            value,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-            ),
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: palette.textoSuave, fontSize: 12),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _TabelaFrames extends StatelessWidget {
+  final PaletaApp palette;
+  final List<String> columns;
+  final List<List<String>> rows;
+  final int total;
+  final int limit;
+  final VoidCallback onShowMore;
+  final bool monospace;
+
+  const _TabelaFrames({
+    required this.palette,
+    required this.columns,
+    required this.rows,
+    required this.total,
+    required this.limit,
+    required this.onShowMore,
+    this.monospace = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.borda),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columnSpacing: 18,
+              horizontalMargin: 12,
+              headingRowHeight: 38,
+              dataRowMinHeight: 32,
+              dataRowMaxHeight: 36,
+              headingRowColor: WidgetStatePropertyAll(
+                palette.destaque.withValues(alpha: .12),
+              ),
+              columns: [
+                for (final label in columns)
+                  DataColumn(
+                    label: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: palette.texto,
+                      ),
+                    ),
+                  ),
+              ],
+              rows: [
+                for (final row in rows)
+                  DataRow(
+                    cells: [
+                      for (final value in row)
+                        DataCell(
+                          Text(
+                            value,
+                            style: TextStyle(
+                              color: palette.texto,
+                              fontSize: 12,
+                              fontFamily: monospace ? 'monospace' : null,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (total > limit) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Text(
+                'Mostrando $limit de $total',
+                style: TextStyle(color: palette.textoSuave, fontSize: 12),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: onShowMore,
+                child: const Text('Mostrar mais'),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

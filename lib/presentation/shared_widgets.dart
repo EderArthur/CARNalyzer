@@ -1,0 +1,298 @@
+part of '../main.dart';
+
+/// Tipos de aviso exibidos na parte inferior da tela.
+enum TipoAviso { info, sucesso, erro }
+
+void mostrarAviso(
+  BuildContext context,
+  String mensagem, {
+  TipoAviso tipo = TipoAviso.info,
+}) {
+  final (icon, color) = switch (tipo) {
+    TipoAviso.info => (Icons.info_outline, CoresAplicacao.mint),
+    TipoAviso.sucesso => (Icons.check_circle_outline, CoresAplicacao.green),
+    TipoAviso.erro => (Icons.error_outline, CoresAplicacao.red),
+  };
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(mensagem)),
+          ],
+        ),
+      ),
+    );
+}
+
+/// Área rolável centralizada com largura máxima, usada por todas as telas.
+class ConteudoPagina extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+
+  const ConteudoPagina({super.key, required this.child, this.maxWidth = 560});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 360;
+        final horizontal = compact ? 14.0 : 20.0;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: child,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Cartão de seção com título opcional.
+class CartaoSecao extends StatelessWidget {
+  final String? title;
+  final IconData? icon;
+  final Widget? trailing;
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+
+  const CartaoSecao({
+    super.key,
+    this.title,
+    this.icon,
+    this.trailing,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? palette.superficie,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.borda),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 18, color: palette.destaque),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    title!,
+                    style: TextStyle(
+                      color: palette.texto,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Ponto de status; `lit` alterna com animação curta (sem loop infinito).
+class PontoStatus extends StatelessWidget {
+  final Color color;
+  final bool lit;
+  final bool glow;
+  final double size;
+
+  const PontoStatus({
+    super.key,
+    required this.color,
+    this.lit = true,
+    this.glow = false,
+    this.size = 8,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: lit ? 1 : .3,
+      duration: const Duration(milliseconds: 300),
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: glow
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: .6),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+class LogoCarnalyzer extends StatelessWidget {
+  final double size;
+  final PaletaApp palette;
+
+  const LogoCarnalyzer({super.key, required this.size, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [CoresAplicacao.orange, CoresAplicacao.tangerine],
+        ),
+        borderRadius: BorderRadius.circular(size * .26),
+        boxShadow: [
+          BoxShadow(
+            color: CoresAplicacao.orange.withValues(alpha: .35),
+            blurRadius: size * .3,
+            offset: Offset(0, size * .08),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Icon(
+          Icons.speed_rounded,
+          color: Colors.white,
+          size: size * .6,
+        ),
+      ),
+    );
+  }
+}
+
+class TelaCarregamento extends StatelessWidget {
+  const TelaCarregamento({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LogoCarnalyzer(size: 72, palette: palette),
+            const SizedBox(height: 18),
+            Text(
+              'CARNalyzer',
+              style: TextStyle(
+                color: palette.texto,
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Preparando banco de dados local...',
+              style: TextStyle(color: palette.textoSuave, fontSize: 13),
+            ),
+            const SizedBox(height: 22),
+            const SizedBox(
+              width: 140,
+              child: LinearProgressIndicator(minHeight: 3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rótulo + valor compacto usado em detalhes e resumos.
+class InfoChip extends StatelessWidget {
+  final IconData? icon;
+  final String label;
+  final String value;
+  final Color? accent;
+
+  const InfoChip({
+    super.key,
+    this.icon,
+    required this.label,
+    required this.value,
+    this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    final color = accent ?? palette.textoSuave;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: palette.superficie,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: palette.borda),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: palette.textoSuave,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: palette.texto,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
