@@ -834,7 +834,11 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         onDeleteLog: excluirLog,
         onExportDatabase: () async {
           final bytes = await widget.bancoDados.exportarBanco();
-          return salvarArquivo(bytes, 'carnalyzer.db', 'application/vnd.sqlite3');
+          return salvarArquivo(
+            bytes,
+            'carnalyzer.db',
+            'application/vnd.sqlite3',
+          );
         },
       ),
       const PaginaSobre(),
@@ -1443,15 +1447,15 @@ class SeloStatus extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .4,
-            ),
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .4,
+              ),
             ),
           ),
         ],

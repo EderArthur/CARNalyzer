@@ -137,32 +137,29 @@ void main() {
     },
   );
 
-  test(
-    'corrupt preferences fall back; unsupported signals and excess cards are rejected',
-    () async {
-      final controller = DashboardController(savedConfig: 'not-json');
-      await controller.initialize(load: catalog);
-      expect(controller.cards, hasLength(5));
-      expect(controller.saveError, isNotNull);
-      controller.setMode(DashboardMode.expert);
-      for (var i = 0; i < 12; i++) {
-        controller.putCard(card('$i'));
-      }
-      expect(() => controller.putCard(card('excess')), throwsFormatException);
-      expect(
-        () => controller.putCard(
-          const DashboardCardConfig(
-            id: 'bad',
-            signalKey: 'unknown',
-            title: 'Invalid',
-            display: DashboardDisplay.value,
-          ),
+  test('corrupt preferences fall back; unsupported signals and excess cards are rejected', () async {
+    final controller = DashboardController(savedConfig: 'not-json');
+    await controller.initialize(load: catalog);
+    expect(controller.cards, hasLength(5));
+    expect(controller.saveError, isNotNull);
+    controller.setMode(DashboardMode.expert);
+    for (var i = 0; i < 12; i++) {
+      controller.putCard(card('$i'));
+    }
+    expect(() => controller.putCard(card('excess')), throwsFormatException);
+    expect(
+      () => controller.putCard(
+        const DashboardCardConfig(
+          id: 'bad',
+          signalKey: 'unknown',
+          title: 'Invalid',
+          display: DashboardDisplay.value,
         ),
-        throwsFormatException,
-      );
-      controller.dispose();
-    },
-  );
+      ),
+      throwsFormatException,
+    );
+    controller.dispose();
+  });
 
   test(
     'frames received during DBC loading are decoded once catalog is ready',

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'frame_can.dart';
 
 class LogFrameBlock {

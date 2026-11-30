@@ -211,14 +211,12 @@ class TemaAplicacao {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? Colors.white
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? Colors.white : null,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? scheme.primary
-              : null,
+          (states) =>
+              states.contains(WidgetState.selected) ? scheme.primary : null,
         ),
       ),
       tooltipTheme: TooltipThemeData(

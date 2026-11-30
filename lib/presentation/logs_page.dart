@@ -8,6 +8,7 @@ class PaginaLogs extends StatefulWidget {
   final Future<List<FrameCan>> Function(int logId)? onLoadCanFrames;
   final Future<void> Function(EntradaLog log) onUpdateLog;
   final Future<bool> Function(EntradaLog log) onDeleteLog;
+
   /// Exporta o banco; retorna `false` se o usuário cancelar o salvamento.
   final Future<Object?> Function()? onExportDatabase;
   final Future<bool> Function(Uint8List bytes, String name, String mimeType)?
@@ -558,8 +559,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
             const _EstadoVazio(
               icon: Icons.inbox_outlined,
               title: 'Nenhum log gravado ainda.',
-              message:
-                  'Inicie uma gravação na aba Telemetria ou abra um arquivo ASC/BLF acima.',
+              message: 'Inicie uma gravação na aba Telemetria ou abra um arquivo ASC/BLF acima.',
             )
           else if (visible.isEmpty)
             const _EstadoVazio(
@@ -693,19 +693,19 @@ class _PaginaLogsState extends State<PaginaLogs> {
                       }),
                     )
                   else
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: status.color.withValues(alpha: .12),
-                      borderRadius: BorderRadius.circular(12),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: status.color.withValues(alpha: .12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        simulated ? Icons.science_outlined : status.icon,
+                        color: status.color,
+                        size: 20,
+                      ),
                     ),
-                    child: Icon(
-                      simulated ? Icons.science_outlined : status.icon,
-                      color: status.color,
-                      size: 20,
-                    ),
-                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -766,37 +766,37 @@ class _PaginaLogsState extends State<PaginaLogs> {
                       ),
                     ),
                   if (!_modoSelecao)
-                  PopupMenuButton<String>(
-                    tooltip: 'Mais ações',
-                    onSelected: (value) {
-                      if (value == 'edit') _editarLog(index);
-                      if (value == 'delete') _confirmarExclusao(index);
-                    },
-                    itemBuilder: (context) => const [
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(Icons.edit_outlined),
-                          title: Text('Editar log'),
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(
-                            Icons.delete_outline,
-                            color: CoresAplicacao.red,
-                          ),
-                          title: Text(
-                            'Excluir log',
-                            style: TextStyle(color: CoresAplicacao.red),
+                    PopupMenuButton<String>(
+                      tooltip: 'Mais ações',
+                      onSelected: (value) {
+                        if (value == 'edit') _editarLog(index);
+                        if (value == 'delete') _confirmarExclusao(index);
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(Icons.edit_outlined),
+                            title: Text('Editar log'),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(
+                              Icons.delete_outline,
+                              color: CoresAplicacao.red,
+                            ),
+                            title: Text(
+                              'Excluir log',
+                              style: TextStyle(color: CoresAplicacao.red),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -879,7 +879,11 @@ class _PaginaLogsState extends State<PaginaLogs> {
             children: [
               for (final (formato, icon, label) in const [
                 ('pdf', Icons.picture_as_pdf_outlined, 'PDF'),
-                ('csv_telemetria', Icons.table_chart_outlined, 'CSV telemetria'),
+                (
+                  'csv_telemetria',
+                  Icons.table_chart_outlined,
+                  'CSV telemetria',
+                ),
                 ('csv_can', Icons.grid_on_outlined, 'CSV CAN'),
                 ('asc', Icons.description_outlined, 'ASC (Vector)'),
                 ('json', Icons.data_object, 'JSON'),
@@ -969,7 +973,14 @@ class _PaginaLogsState extends State<PaginaLogs> {
             _TabelaFrames(
               palette: palette,
               monospace: true,
-              columns: const ['Horário', 'ID', 'Tipo', 'RTR', 'DLC', 'Dados (hex)'],
+              columns: const [
+                'Horário',
+                'ID',
+                'Tipo',
+                'RTR',
+                'DLC',
+                'Dados (hex)',
+              ],
               total: _selectedCanFrames.length,
               limit: _limiteCan,
               onShowMore: () => setState(() => _limiteCan += _passoLinhas * 4),

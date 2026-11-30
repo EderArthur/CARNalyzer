@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+
 import 'package:carnalyzer/models/dbc_catalog.dart';
 import 'package:carnalyzer/models/frame_can.dart';
 import 'package:carnalyzer/services/dashboard_controller.dart';
@@ -28,47 +29,40 @@ void main() {
       greaterThan(0),
     );
   });
-  test(
-    'selected readings match independent cantools BLF values for all recorded message types',
-    () {
-      final catalog = DbcCatalog.fromJson(text);
-      final reference =
-          jsonDecode(
-                File(
-                  'test/fixtures/dbc_catalog_reference.json',
-                ).readAsStringSync(),
-              )
-              as List;
-      var checked = 0;
-      for (final row in reference) {
-        final keys = (row['values'] as Map).keys
-            .map(
-              (name) => '${row['id']}:${row['extended'] == true ? 1 : 0}:$name',
-            )
-            .toSet();
-        final values = catalog.decode(
-          frame(
-            row['id'] as int,
-            row['data'] as String,
-            extended: row['extended'] as bool,
-          ),
-          keys,
+  test('selected readings match independent cantools BLF values for all recorded message types', () {
+    final catalog = DbcCatalog.fromJson(text);
+    final reference = jsonDecode(
+      File('test/fixtures/dbc_catalog_reference.json').readAsStringSync(),
+    ) as List;
+    var checked = 0;
+    for (final row in reference) {
+      final keys = (row['values'] as Map).keys
+          .map(
+            (name) => '${row['id']}:${row['extended'] == true ? 1 : 0}:$name',
+          )
+          .toSet();
+      final values = catalog.decode(
+        frame(
+          row['id'] as int,
+          row['data'] as String,
+          extended: row['extended'] as bool,
+        ),
+        keys,
+      );
+      for (final entry in values.entries) {
+        // Invalid enum values/ranges intentionally have no numeric reading.
+        if (entry.value.value == null) continue;
+        final signal = catalog.signals[entry.key]!;
+        expect(
+          entry.value.value,
+          closeTo((row['values'][signal.name] as num).toDouble(), 0.00001),
+          reason: entry.key,
         );
-        for (final entry in values.entries) {
-          // Invalid enum values/ranges intentionally have no numeric reading.
-          if (entry.value.value == null) continue;
-          final signal = catalog.signals[entry.key]!;
-          expect(
-            entry.value.value,
-            closeTo((row['values'][signal.name] as num).toDouble(), 0.00001),
-            reason: entry.key,
-          );
-          checked++;
-        }
+        checked++;
       }
-      expect(checked, greaterThan(100));
-    },
-  );
+    }
+    expect(checked, greaterThan(100));
+  });
 }
 
 FrameCan frame(int id, String data, {bool extended = false}) => FrameCan(

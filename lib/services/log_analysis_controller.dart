@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+
 import '../models/dbc_catalog.dart';
 import '../models/imported_log.dart';
 import 'log_file_parser.dart';
@@ -157,8 +159,7 @@ class LogAnalysisController extends ChangeNotifier {
       error = failure.message;
       return false;
     } catch (_) {
-      error =
-          'Não foi possível abrir o arquivo. Verifique o acesso e tente novamente.';
+      error = 'Não foi possível abrir o arquivo. Verifique o acesso e tente novamente.';
       return false;
     } finally {
       loading = false;

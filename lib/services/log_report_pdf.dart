@@ -318,9 +318,7 @@ List<pw.Widget> _secaoLog(
               ),
             ),
             pw.SizedBox(width: 12),
-            pw.Expanded(
-              child: _grafico('RPM', t, (f) => f.rpm, _azul),
-            ),
+            pw.Expanded(child: _grafico('RPM', t, (f) => f.rpm, _azul)),
           ],
         ),
     ],
@@ -420,10 +418,8 @@ pw.Widget _titulo(String text) => pw.Padding(
   ),
 );
 
-pw.Widget _vazio(String text) => pw.Text(
-  text,
-  style: const pw.TextStyle(fontSize: 9, color: _cinza),
-);
+pw.Widget _vazio(String text) =>
+    pw.Text(text, style: const pw.TextStyle(fontSize: 9, color: _cinza));
 
 List<double> _escala(double lo, double hi, {int partes = 4}) {
   if (hi <= lo) hi = lo + 1;
@@ -474,7 +470,10 @@ pw.Widget _grafico(
       children: [
         pw.Text(
           titulo,
-          style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          style: const pw.TextStyle(
+            fontSize: 9,
+            fontWeight: pw.FontWeight.bold,
+          ),
         ),
         pw.SizedBox(height: 4),
         pw.SizedBox(

@@ -60,13 +60,13 @@ class FrameTelemetria {
   }
 
   Map<String, Object> toMap() => {
-        'log_id': logId,
-        'captured_at': capturedAt.toUtc().toIso8601String(),
-        'speed_kmh': speedKmh,
-        'rpm': rpm,
-        'odometer_km': odometerKm,
-        'coolant_temp_c': coolantTempC,
-        'battery_voltage': batteryVoltage,
-        'raw_payload': rawPayload,
-      };
+    'log_id': logId,
+    'captured_at': capturedAt.toUtc().toIso8601String(),
+    'speed_kmh': speedKmh,
+    'rpm': rpm,
+    'odometer_km': odometerKm,
+    'coolant_temp_c': coolantTempC,
+    'battery_voltage': batteryVoltage,
+    'raw_payload': rawPayload,
+  };
 }

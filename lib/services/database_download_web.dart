@@ -9,10 +9,7 @@ Future<void> baixarArquivoBanco(
   String filename, {
   String mimeType = 'application/vnd.sqlite3',
 }) async {
-  final blob = web.Blob(
-    [bytes.toJS].toJS,
-    web.BlobPropertyBag(type: mimeType),
-  );
+  final blob = web.Blob([bytes.toJS].toJS, web.BlobPropertyBag(type: mimeType));
   final url = web.URL.createObjectURL(blob);
   try {
     final link = web.HTMLAnchorElement()

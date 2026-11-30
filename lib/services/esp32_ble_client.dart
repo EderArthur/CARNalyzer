@@ -71,14 +71,14 @@ class Esp32BleClient {
           commandCharacteristic = candidate;
         }
       }
-      if (telemetryCharacteristic == null ||
-          commandCharacteristic == null) {
+      if (telemetryCharacteristic == null || commandCharacteristic == null) {
         throw StateError(
           'As características de telemetria e comando não foram encontradas.',
         );
       }
-      if (!telemetryCharacteristic.properties
-          .contains(CharacteristicProperty.notify)) {
+      if (!telemetryCharacteristic.properties.contains(
+        CharacteristicProperty.notify,
+      )) {
         throw StateError(
           'A característica de telemetria do ESP32 não aceita notificações.',
         );

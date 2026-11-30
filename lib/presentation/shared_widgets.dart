@@ -185,11 +185,7 @@ class LogoCarnalyzer extends StatelessWidget {
         ],
       ),
       child: Center(
-        child: Icon(
-          Icons.speed_rounded,
-          color: Colors.white,
-          size: size * .6,
-        ),
+        child: Icon(Icons.speed_rounded, color: Colors.white, size: size * .6),
       ),
     );
   }

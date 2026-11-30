@@ -42,8 +42,9 @@ const Map<String, List<String>> catalogoVeiculos = {
   'Compass': ['Sport', 'Longitude', 'Limited', 'Série S'],
 };
 
-List<String> get anosDisponiveis =>
-    [for (var y = DateTime.now().year + 1; y >= 2020; y--) '$y'];
+List<String> get anosDisponiveis => [
+  for (var y = DateTime.now().year + 1; y >= 2020; y--) '$y',
+];
 
 List<String> _comValorAtual(List<String> items, String value) =>
     items.contains(value) ? items : [value, ...items];
@@ -145,10 +146,7 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
                           const SizedBox(height: 6),
                           SeletorDropdown(
                             value: widget.year,
-                            items: _comValorAtual(
-                              anosDisponiveis,
-                              widget.year,
-                            ),
+                            items: _comValorAtual(anosDisponiveis, widget.year),
                             onChanged: (v) => widget.onVehicleChanged(
                               widget.brand,
                               widget.model,
@@ -287,7 +285,9 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
                           : Icons.fiber_manual_record,
                       size: 18,
                     ),
-                    label: Text(widget.isRecording ? 'PARAR LOG' : 'GRAVAR LOG'),
+                    label: Text(
+                      widget.isRecording ? 'PARAR LOG' : 'GRAVAR LOG',
+                    ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: widget.isRecording
                           ? CoresAplicacao.red

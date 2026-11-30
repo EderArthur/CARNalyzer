@@ -36,9 +36,9 @@ void main() {
       double lastOdometer = 0;
       final speeds = <double>[];
       for (var index = 0; index < 241; index++) {
-        final json =
-            jsonDecode(utf8.decode(simulator.nextPacket()))
-                as Map<String, dynamic>;
+        final json = jsonDecode(
+          utf8.decode(simulator.nextPacket()),
+        ) as Map<String, dynamic>;
         final telemetry = Esp32Telemetry.fromJson(json);
         expect(json['source'], 'simulation');
         expect(telemetry.speedKmh, inInclusiveRange(0, 100));

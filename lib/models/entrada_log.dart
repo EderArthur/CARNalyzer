@@ -61,7 +61,9 @@ class EntradaLog {
         durationSeconds is! int ||
         timestamp is! String ||
         summary is! String) {
-      throw const FormatException('Formato de log salvo anteriormente inválido.');
+      throw const FormatException(
+        'Formato de log salvo anteriormente inválido.',
+      );
     }
 
     return EntradaLog(
@@ -73,13 +75,13 @@ class EntradaLog {
   }
 
   Map<String, Object?> toMap() => {
-        'vehicle': vehicle,
-        'duration_seconds': durationSeconds,
-        'timestamp': timestamp,
-        'summary': summary,
-        'status': status,
-        'source_device': sourceDevice,
-      };
+    'vehicle': vehicle,
+    'duration_seconds': durationSeconds,
+    'timestamp': timestamp,
+    'summary': summary,
+    'status': status,
+    'source_device': sourceDevice,
+  };
 
   EntradaLog copyWith({
     int? id,

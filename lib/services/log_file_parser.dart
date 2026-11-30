@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
+
 import '../models/imported_log.dart';
 
 class LogImportCancelled implements Exception {}

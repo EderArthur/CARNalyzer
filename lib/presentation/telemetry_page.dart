@@ -220,230 +220,228 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
       child: Builder(
         builder: (context) {
           return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CabecalhoPagina(
-                  title: 'Telemetria',
-                  subtitle: widget.connected
-                      ? '$vehicleLabel ${widget.year} • ESP32 conectado'
-                      : '$vehicleLabel ${widget.year} • ESP32 desconectado',
-                  badge: Wrap(
-                    alignment: WrapAlignment.end,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      TextButton.icon(
-                        onPressed: widget.onOpenLogs,
-                        icon: const Icon(Icons.list_alt_outlined, size: 16),
-                        label: const Text(
-                          'LOGS',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: isLight
-                              ? CoresAplicacao.primaryBlue
-                              : CoresAplicacao.orange,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CabecalhoPagina(
+                title: 'Telemetria',
+                subtitle: widget.connected
+                    ? '$vehicleLabel ${widget.year} • ESP32 conectado'
+                    : '$vehicleLabel ${widget.year} • ESP32 desconectado',
+                badge: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    TextButton.icon(
+                      onPressed: widget.onOpenLogs,
+                      icon: const Icon(Icons.list_alt_outlined, size: 16),
+                      label: const Text(
+                        'LOGS',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                      SeloStatus(
-                        text: widget.connected ? 'BLE OK' : 'BLE OFF',
-                        color: widget.connected
-                            ? CoresAplicacao.blue
-                            : CoresAplicacao.red,
+                      style: TextButton.styleFrom(
+                        foregroundColor: isLight
+                            ? CoresAplicacao.primaryBlue
+                            : CoresAplicacao.orange,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
-                    ],
-                  ),
+                    ),
+                    SeloStatus(
+                      text: widget.connected ? 'BLE OK' : 'BLE OFF',
+                      color: widget.connected
+                          ? CoresAplicacao.blue
+                          : CoresAplicacao.red,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
-                if (widget.dashboard != null)
-                  ConfigurableTelemetryDashboard(
-                    analysis: widget.analysis,
-                    controller: widget.dashboard!,
-                    isDarkMode: widget.isDarkMode,
-                  )
-                else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CartaoMedidor(
-                          label: 'VELOCIDADE',
-                          available:
-                              widget.telemetry?.hasSignal('speedKmh') ?? false,
-                          value: displayedSpeed,
-                          unit: 'KM/H',
-                          color: CoresAplicacao.orange,
-                          progress: speedProgress,
-                          isDarkMode: widget.isDarkMode,
-                        ),
+              ),
+              const SizedBox(height: 18),
+              if (widget.dashboard != null)
+                ConfigurableTelemetryDashboard(
+                  analysis: widget.analysis,
+                  controller: widget.dashboard!,
+                  isDarkMode: widget.isDarkMode,
+                )
+              else ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: CartaoMedidor(
+                        label: 'VELOCIDADE',
+                        available:
+                            widget.telemetry?.hasSignal('speedKmh') ?? false,
+                        value: displayedSpeed,
+                        unit: 'KM/H',
+                        color: CoresAplicacao.orange,
+                        progress: speedProgress,
+                        isDarkMode: widget.isDarkMode,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CartaoMedidor(
-                          label: 'RPM MOTOR',
-                          available:
-                              widget.telemetry?.hasSignal('rpm') ?? false,
-                          value: displayedRpm,
-                          unit: 'RPM',
-                          color: CoresAplicacao.yellow,
-                          progress: rpmProgress,
-                          isDarkMode: widget.isDarkMode,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 11,
                     ),
-                    decoration: BoxDecoration(
-                      color: panelColor,
-                      borderRadius: BorderRadius.circular(11),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'HODÔMETRO TOTAL',
-                            style: TextStyle(
-                              color: mutedColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        TextoNumericoAnimado(
-                          value: displayedOdometer,
-                          available:
-                              widget.telemetry?.hasSignal('odometerKm') ??
-                              false,
-                          decimals: 0,
-                          style: TextStyle(
-                            color: isLight
-                                ? CoresAplicacao.primaryBlue
-                                : CoresAplicacao.yellow,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                          formatter: (value) =>
-                              '${value.toInt().toString().padLeft(6, '0')} km',
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CartaoMetrica(
-                          title: 'TEMPERATURA ÁGUA',
-                          available:
-                              widget.telemetry?.hasSignal('coolantTempC') ??
-                              false,
-                          value: displayedCoolantTemp,
-                          unit: '°C',
-                          isDarkMode: widget.isDarkMode,
-                        ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: CartaoMedidor(
+                        label: 'RPM MOTOR',
+                        available: widget.telemetry?.hasSignal('rpm') ?? false,
+                        value: displayedRpm,
+                        unit: 'RPM',
+                        color: CoresAplicacao.yellow,
+                        progress: rpmProgress,
+                        isDarkMode: widget.isDarkMode,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CartaoMetrica(
-                          title: 'VOLTAGEM BATERIA',
-                          available:
-                              widget.telemetry?.hasSignal('batteryVoltage') ??
-                              false,
-                          value: displayedBattery,
-                          unit: 'V',
-                          isDarkMode: widget.isDarkMode,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
                   decoration: BoxDecoration(
-                    color: recordingActive
-                        ? CoresAplicacao.red.withValues(alpha: .08)
-                        : panelColor2,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: recordingActive
-                          ? CoresAplicacao.red.withValues(alpha: .5)
-                          : borderColor,
-                    ),
+                    color: panelColor,
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     children: [
-                      PontoStatus(
-                        color: accentColor,
-                        size: 12,
-                        glow: recordingActive,
-                        lit: !recordingActive || effectiveSessionSeconds.isEven,
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Gravação de Logs',
-                              style: TextStyle(
-                                color: textColor,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Sessão: ${_formatSession(effectiveSessionSeconds)}',
-                              style: TextStyle(
-                                color: mutedColor,
-                                fontSize: 12,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: _alternarGravacao,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accentColor,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(110, 42),
-                        ),
-                        icon: Icon(
-                          recordingActive
-                              ? Icons.stop_rounded
-                              : Icons.fiber_manual_record,
-                          size: 18,
-                        ),
-                        label: Text(
-                          buttonText,
-                          style: const TextStyle(
-                            fontSize: 13,
+                        child: Text(
+                          'HODÔMETRO TOTAL',
+                          style: TextStyle(
+                            color: mutedColor,
+                            fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      TextoNumericoAnimado(
+                        value: displayedOdometer,
+                        available:
+                            widget.telemetry?.hasSignal('odometerKm') ?? false,
+                        decimals: 0,
+                        style: TextStyle(
+                          color: isLight
+                              ? CoresAplicacao.primaryBlue
+                              : CoresAplicacao.yellow,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                        formatter: (value) =>
+                            '${value.toInt().toString().padLeft(6, '0')} km',
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CartaoMetrica(
+                        title: 'TEMPERATURA ÁGUA',
+                        available:
+                            widget.telemetry?.hasSignal('coolantTempC') ??
+                            false,
+                        value: displayedCoolantTemp,
+                        unit: '°C',
+                        isDarkMode: widget.isDarkMode,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: CartaoMetrica(
+                        title: 'VOLTAGEM BATERIA',
+                        available:
+                            widget.telemetry?.hasSignal('batteryVoltage') ??
+                            false,
+                        value: displayedBattery,
+                        unit: 'V',
+                        isDarkMode: widget.isDarkMode,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
               ],
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                decoration: BoxDecoration(
+                  color: recordingActive
+                      ? CoresAplicacao.red.withValues(alpha: .08)
+                      : panelColor2,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: recordingActive
+                        ? CoresAplicacao.red.withValues(alpha: .5)
+                        : borderColor,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    PontoStatus(
+                      color: accentColor,
+                      size: 12,
+                      glow: recordingActive,
+                      lit: !recordingActive || effectiveSessionSeconds.isEven,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Gravação de Logs',
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Sessão: ${_formatSession(effectiveSessionSeconds)}',
+                            style: TextStyle(
+                              color: mutedColor,
+                              fontSize: 12,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.icon(
+                      onPressed: _alternarGravacao,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: accentColor,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(110, 42),
+                      ),
+                      icon: Icon(
+                        recordingActive
+                            ? Icons.stop_rounded
+                            : Icons.fiber_manual_record,
+                        size: 18,
+                      ),
+                      label: Text(
+                        buttonText,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),

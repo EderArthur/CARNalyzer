@@ -108,9 +108,8 @@ class _SignalGraphViewState extends State<SignalGraphView> {
       try {
         widget.controller.addPlotSignal(key);
       } on FormatException catch (error) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }
@@ -918,7 +917,11 @@ class _MultiSignalPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: value,
-          style: TextStyle(fontSize: 10.5, color: color, fontFamily: 'monospace'),
+          style: TextStyle(
+            fontSize: 10.5,
+            color: color,
+            fontFamily: 'monospace',
+          ),
         ),
         textDirection: TextDirection.ltr,
         maxLines: 1,

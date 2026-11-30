@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/imported_log.dart';
 import '../services/log_analysis_controller.dart';
 
