@@ -191,38 +191,122 @@ class LogoCarnalyzer extends StatelessWidget {
   }
 }
 
-class TelaCarregamento extends StatelessWidget {
-  const TelaCarregamento({super.key});
+/// Abertura do app: mostra o progresso por alguns segundos e, quando os
+/// dados locais estão prontos, espera um toque ou tecla para continuar.
+class TelaCarregamento extends StatefulWidget {
+  final bool pronto;
+  final VoidCallback onContinuar;
+
+  const TelaCarregamento({
+    super.key,
+    this.pronto = false,
+    required this.onContinuar,
+  });
+
+  @override
+  State<TelaCarregamento> createState() => _TelaCarregamentoState();
+}
+
+class _TelaCarregamentoState extends State<TelaCarregamento>
+    with SingleTickerProviderStateMixin {
+  // Estático para não reiniciar quando a tela é recriada após carregar.
+  static double _progressoSalvo = 0;
+  late final AnimationController _progresso = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+    value: _progressoSalvo,
+  )..forward();
+
+  @override
+  void dispose() {
+    _progressoSalvo = _progresso.value;
+    _progresso.dispose();
+    super.dispose();
+  }
+
+  void _continuar() {
+    if (widget.pronto && _progresso.isCompleted) widget.onContinuar();
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = PaletaApp.of(context);
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            LogoCarnalyzer(size: 72, palette: palette),
-            const SizedBox(height: 18),
-            Text(
-              'CARNalyzer',
-              style: TextStyle(
-                color: palette.texto,
-                fontSize: 24,
-                fontWeight: FontWeight.w900,
-              ),
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent) _continuar();
+          return KeyEventResult.handled;
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _continuar,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LogoCarnalyzer(size: 84, palette: palette),
+                const SizedBox(height: 18),
+                Text(
+                  'CARNalyzer',
+                  style: TextStyle(
+                    color: palette.texto,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Telemetria veicular via ESP32',
+                  style: TextStyle(color: palette.textoSuave, fontSize: 13),
+                ),
+                const SizedBox(height: 26),
+                AnimatedBuilder(
+                  animation: _progresso,
+                  builder: (context, _) {
+                    final concluido = widget.pronto && _progresso.isCompleted;
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: concluido
+                          ? Text(
+                              'Toque em qualquer lugar ou pressione uma tecla',
+                              key: const ValueKey('continuar'),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: palette.destaque,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          : SizedBox(
+                              key: const ValueKey('progresso'),
+                              width: 180,
+                              child: Column(
+                                children: [
+                                  LinearProgressIndicator(
+                                    value: _progresso.value,
+                                    minHeight: 4,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _progresso.value < .5
+                                        ? 'Preparando banco de dados local...'
+                                        : 'Carregando painel...',
+                                    style: TextStyle(
+                                      color: palette.textoSuave,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    );
+                  },
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Preparando banco de dados local...',
-              style: TextStyle(color: palette.textoSuave, fontSize: 13),
-            ),
-            const SizedBox(height: 22),
-            const SizedBox(
-              width: 140,
-              child: LinearProgressIndicator(minHeight: 3),
-            ),
-          ],
+          ),
         ),
       ),
     );

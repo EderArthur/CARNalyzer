@@ -1,7 +1,9 @@
 part of '../main.dart';
 
 class PaginaSobre extends StatelessWidget {
-  const PaginaSobre({super.key});
+  final VoidCallback? onVersao;
+
+  const PaginaSobre({super.key, this.onVersao});
 
   Future<void> _abrirRepositorio(BuildContext context) async {
     final opened = await launchUrl(
@@ -51,7 +53,20 @@ class PaginaSobre extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 25),
+          GestureDetector(
+            onTap: onVersao,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text(
+                'Versão $versaoApp',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 19),
           CartaoInformativo(
             child: Column(
               children: [
@@ -113,6 +128,13 @@ class PaginaSobre extends StatelessWidget {
           const SizedBox(height: 20),
           const Align(
             alignment: Alignment.centerLeft,
+            child: RotuloCampo('BAIXAR O APP'),
+          ),
+          const SizedBox(height: 8),
+          const CartaoDownload(),
+          const SizedBox(height: 20),
+          const Align(
+            alignment: Alignment.centerLeft,
             child: RotuloCampo('EQUIPE TÉCNICA'),
           ),
           const SizedBox(height: 8),
@@ -123,7 +145,11 @@ class PaginaSobre extends StatelessWidget {
                 LinhaEquipe('Scrum Master', 'Eder Arthur'),
                 LinhaEquipe('Hardware', 'Lucas Bispo'),
                 LinhaEquipe('Software', 'Luiz Henrique'),
-                LinhaEquipe('Mobile Integration', 'Wagnus'),
+                LinhaEquipe(
+                  'Mobile Integration',
+                  'Wagnus Corrêa',
+                  ultima: true,
+                ),
               ],
             ),
           ),
@@ -213,8 +239,9 @@ class CartaoInformativo extends StatelessWidget {
 class LinhaEquipe extends StatelessWidget {
   final String role;
   final String name;
+  final bool ultima;
 
-  const LinhaEquipe(this.role, this.name, {super.key});
+  const LinhaEquipe(this.role, this.name, {super.key, this.ultima = false});
 
   @override
   Widget build(BuildContext context) {
@@ -226,11 +253,15 @@ class LinhaEquipe extends StatelessWidget {
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: isLight ? CoresAplicacao.lightBorder : CoresAplicacao.border,
-          ),
-        ),
+        border: ultima
+            ? null
+            : Border(
+                bottom: BorderSide(
+                  color: isLight
+                      ? CoresAplicacao.lightBorder
+                      : CoresAplicacao.border,
+                ),
+              ),
       ),
       child: Row(
         children: [
@@ -275,4 +306,256 @@ class _ItemRecurso extends StatelessWidget {
       ),
     );
   }
+}
+
+enum _Plataforma { web, webIphone, android, outra }
+
+_Plataforma get _plataformaAtual {
+  if (kIsWeb) {
+    return defaultTargetPlatform == TargetPlatform.iOS || navegadorApple()
+        ? _Plataforma.webIphone
+        : _Plataforma.web;
+  }
+  return defaultTargetPlatform == TargetPlatform.android
+      ? _Plataforma.android
+      : _Plataforma.outra;
+}
+
+class CartaoDownload extends StatefulWidget {
+  const CartaoDownload({super.key});
+
+  @override
+  State<CartaoDownload> createState() => _CartaoDownloadState();
+}
+
+class _CartaoDownloadState extends State<CartaoDownload> {
+  bool _verificando = false;
+  VersaoPublicada? _ultima;
+  String? _erro;
+
+  Future<void> _abrir(String link) async {
+    final opened = await launchUrl(
+      Uri.parse(link),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && mounted) {
+      mostrarAviso(
+        context,
+        'Não foi possível abrir o link.',
+        tipo: TipoAviso.erro,
+      );
+    }
+  }
+
+  Future<void> _verificar() async {
+    setState(() {
+      _verificando = true;
+      _erro = null;
+    });
+    try {
+      final ultima = await buscarUltimaVersao();
+      if (!mounted) return;
+      setState(() => _ultima = ultima);
+    } catch (error) {
+      debugPrint('Não foi possível verificar atualizações: $error');
+      if (!mounted) return;
+      setState(
+        () => _erro = error is FormatException
+            ? error.message
+            : 'Sem conexão com o GitHub. Verifique a internet e tente de novo.',
+      );
+    } finally {
+      if (mounted) setState(() => _verificando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    final plataforma = _plataformaAtual;
+    final titulo = switch (plataforma) {
+      _Plataforma.android => 'App Android • versão $versaoApp',
+      _Plataforma.web || _Plataforma.webIphone => 'Versão web • $versaoApp',
+      _Plataforma.outra => 'Versão $versaoApp',
+    };
+    final tituloStyle = TextStyle(
+      color: palette.texto,
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+    );
+    final textoStyle = TextStyle(color: palette.textoSuave, fontSize: 12);
+
+    return CartaoInformativo(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                plataforma == _Plataforma.android
+                    ? Icons.android
+                    : plataforma == _Plataforma.outra
+                    ? Icons.computer
+                    : Icons.language,
+                color: palette.destaque,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: Text(titulo, style: tituloStyle)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (plataforma == _Plataforma.android) ...[
+            Text(
+              'Confira se existe uma versão mais nova publicada.',
+              style: textoStyle,
+            ),
+            const SizedBox(height: 10),
+            if (_ultima != null && _ultima!.maisNovaQueInstalada)
+              FilledButton.icon(
+                onPressed: () =>
+                    _abrir(_ultima!.linkApk ?? _ultima!.linkPagina),
+                icon: const Icon(Icons.system_update, size: 18),
+                label: Text('Atualizar para ${_ultima!.versao}'),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: _verificando ? null : _verificar,
+                icon: _verificando
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh, size: 18),
+                label: Text(
+                  _verificando ? 'Verificando...' : 'Verificar atualização',
+                ),
+              ),
+            if (_ultima != null && !_ultima!.maisNovaQueInstalada) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    color: CoresAplicacao.green,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Text('Você está na versão mais recente.', style: textoStyle),
+                ],
+              ),
+            ],
+            if (_erro != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _erro!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ] else if (plataforma == _Plataforma.webIphone) ...[
+            Text(
+              'Para usar como app no iPhone: no Safari, toque em Compartilhar '
+              'e depois em "Adicionar à Tela de Início". O Safari não tem '
+              'Bluetooth, então use a simulação e a análise de arquivos.',
+              style: textoStyle,
+            ),
+          ] else
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const SizedBox(
+                    width: 104,
+                    height: 104,
+                    child: CodigoQr(dados: linkDownloadApp),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('App para Android', style: tituloStyle),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Aponte a câmera do celular para o código e instale '
+                        'o APK mais recente.',
+                        style: textoStyle,
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _abrir(linkDownloadApp),
+                        icon: const Icon(Icons.download_outlined, size: 18),
+                        label: const Text('Abrir página de download'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          if (plataforma != _Plataforma.web &&
+              plataforma != _Plataforma.webIphone) ...[
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: () => _abrir(linkVersaoWeb),
+              icon: const Icon(Icons.language, size: 18),
+              label: const Text('Abrir versão web (iPhone e computador)'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Desenha um QR code a partir de um texto, sem imagens externas.
+class CodigoQr extends StatelessWidget {
+  final String dados;
+
+  const CodigoQr({super.key, required this.dados});
+
+  @override
+  Widget build(BuildContext context) {
+    final image = QrImage(
+      QrCode.fromData(data: dados, errorCorrectLevel: QrErrorCorrectLevel.M),
+    );
+    return Semantics(
+      label: 'QR code para $dados',
+      child: CustomPaint(painter: _PintorQr(image)),
+    );
+  }
+}
+
+class _PintorQr extends CustomPainter {
+  final QrImage image;
+
+  _PintorQr(this.image);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final count = image.moduleCount;
+    final cell = size.shortestSide / count;
+    final paint = Paint()..color = Colors.black;
+    for (var y = 0; y < count; y++) {
+      for (var x = 0; x < count; x++) {
+        if (image.isDark(y, x)) {
+          canvas.drawRect(
+            Rect.fromLTWH(x * cell, y * cell, cell + .5, cell + .5),
+            paint,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PintorQr oldDelegate) =>
+      oldDelegate.image != image;
 }

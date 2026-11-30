@@ -101,7 +101,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
       if (!mounted) return;
       mostrarAviso(
         context,
-        'Não foi possível exportar o log: $error',
+        'Não foi possível exportar o log. ${MensagensErro.geral(error)}',
         tipo: TipoAviso.erro,
       );
     } finally {
@@ -111,8 +111,10 @@ class _PaginaLogsState extends State<PaginaLogs> {
 
   Future<void> _gerarPdfSelecionados() async {
     if (_gerandoPdf) return;
+    // A lista mostra o mais recente primeiro; o relatório segue a ordem
+    // cronológica, do log mais antigo para o mais novo.
     final indices = [
-      for (var i = 0; i < widget.logs.length; i++)
+      for (var i = widget.logs.length - 1; i >= 0; i--)
         if (_selecionados.contains(_chave(i))) i,
     ];
     if (indices.isEmpty) return;
@@ -158,7 +160,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
       if (!mounted) return;
       mostrarAviso(
         context,
-        'Não foi possível gerar o PDF: $error',
+        'Não foi possível gerar o PDF. ${MensagensErro.geral(error)}',
         tipo: TipoAviso.erro,
       );
     } finally {
@@ -186,7 +188,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
       if (!mounted) return;
       mostrarAviso(
         context,
-        'Não foi possível exportar o banco: $error',
+        'Não foi possível exportar o banco. ${MensagensErro.geral(error)}',
         tipo: TipoAviso.erro,
       );
     } finally {
@@ -268,7 +270,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
       if (!mounted || selectedIndex != index) return;
       setState(() {
         _isLoadingFrames = false;
-        _frameLoadError = error.toString();
+        _frameLoadError = MensagensErro.geral(error);
       });
     }
   }
@@ -559,7 +561,8 @@ class _PaginaLogsState extends State<PaginaLogs> {
             const _EstadoVazio(
               icon: Icons.inbox_outlined,
               title: 'Nenhum log gravado ainda.',
-              message: 'Inicie uma gravação na aba Telemetria ou abra um arquivo ASC/BLF acima.',
+              message:
+                  'Inicie uma gravação na aba Telemetria ou abra um arquivo ASC/BLF acima.',
             )
           else if (visible.isEmpty)
             const _EstadoVazio(
@@ -924,7 +927,7 @@ class _PaginaLogsState extends State<PaginaLogs> {
             )
           else if (_frameLoadError != null)
             Text(
-              'Não foi possível carregar os frames: $_frameLoadError',
+              'Não foi possível carregar os frames. $_frameLoadError',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.error,
                 fontSize: 12,

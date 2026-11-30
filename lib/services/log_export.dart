@@ -114,10 +114,9 @@ class ExportadorLog {
     ]);
   }
 
-  static String _bytesSeparados(String hex) =>
-      [for (var i = 0; i + 1 < hex.length; i += 2) hex.substring(i, i + 2)]
-          .join(' ')
-          .toUpperCase();
+  static String _bytesSeparados(String hex) => [
+    for (var i = 0; i + 1 < hex.length; i += 2) hex.substring(i, i + 2),
+  ].join(' ').toUpperCase();
 
   /// Tempo de cada frame em segundos desde o primeiro. Usa o relógio do
   /// ESP32 quando todos os frames o possuem, por ser mais preciso que o

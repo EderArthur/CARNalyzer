@@ -145,7 +145,8 @@ class DashboardController extends ChangeNotifier {
           mode = DashboardMode.common;
           _common = [...commonDashboardDefaults];
           _expert = [];
-          saveError = 'A configuração anterior era inválida; o painel padrão foi restaurado.';
+          saveError =
+              'A configuração anterior era inválida; o painel padrão foi restaurado.';
         }
       }
       _expiry?.cancel();

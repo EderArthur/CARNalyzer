@@ -108,8 +108,9 @@ class _SignalGraphViewState extends State<SignalGraphView> {
       try {
         widget.controller.addPlotSignal(key);
       } on FormatException catch (error) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }

@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/limites_alerta.dart';
+
 class VeiculoPersistido {
   final String brand;
   final String model;
@@ -19,6 +21,8 @@ class PersistenciaLocal {
   static const _themeKey = 'carnalyzer.theme.dark';
   static const _vehicleKey = 'carnalyzer.vehicle';
   static const _dashboardKey = 'carnalyzer.dashboard.v1';
+  static const _alertsKey = 'carnalyzer.alerts.v1';
+  static const _devModeKey = 'carnalyzer.devmode';
 
   final SharedPreferences _preferences;
   Future<void> _saveQueue = Future<void>.value();
@@ -71,6 +75,21 @@ class PersistenciaLocal {
       );
     }
   }
+
+  bool get modoDesenvolvedor => _preferences.getBool(_devModeKey) ?? false;
+
+  Future<void> salvarModoDesenvolvedor(bool ativo) => _enqueueSave(
+    'modo desenvolvedor',
+    () => _preferences.setBool(_devModeKey, ativo),
+  );
+
+  LimitesAlerta carregarLimites() =>
+      LimitesAlerta.decode(_preferences.getString(_alertsKey));
+
+  Future<void> salvarLimites(LimitesAlerta limites) => _enqueueSave(
+    'limites de alerta',
+    () => _preferences.setString(_alertsKey, limites.encode()),
+  );
 
   Future<void> salvarTema(bool isDarkMode) =>
       _enqueueSave('tema', () => _preferences.setBool(_themeKey, isDarkMode));

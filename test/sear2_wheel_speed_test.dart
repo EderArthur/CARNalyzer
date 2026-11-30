@@ -10,9 +10,11 @@ void main() {
   const profile = Sear2NetworkProfile();
 
   test('wheel speed matches independent cantools decoding of supplied BLF', () {
-    final fixture = jsonDecode(
-      File('test/fixtures/abr_38d_reference.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final fixture =
+        jsonDecode(
+              File('test/fixtures/abr_38d_reference.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
     for (final row in fixture['samples'] as List) {
       final decoded = profile.decode(frame(row['data'] as String));
       expect(

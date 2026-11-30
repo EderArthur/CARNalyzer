@@ -159,7 +159,8 @@ class LogAnalysisController extends ChangeNotifier {
       error = failure.message;
       return false;
     } catch (_) {
-      error = 'Não foi possível abrir o arquivo. Verifique o acesso e tente novamente.';
+      error =
+          'Não foi possível abrir o arquivo. Verifique o acesso e tente novamente.';
       return false;
     } finally {
       loading = false;

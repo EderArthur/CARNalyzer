@@ -13,6 +13,8 @@ class PaginaVeiculo extends StatefulWidget {
   final String? deviceName;
   final VoidCallback? onToggleRecording;
   final void Function(String brand, String model, String year) onVehicleChanged;
+  final LimitesAlerta limites;
+  final ValueChanged<LimitesAlerta>? onLimitesChanged;
 
   const PaginaVeiculo({
     super.key,
@@ -28,6 +30,8 @@ class PaginaVeiculo extends StatefulWidget {
     this.deviceName,
     this.onToggleRecording,
     required this.onVehicleChanged,
+    this.limites = const LimitesAlerta(),
+    this.onLimitesChanged,
   });
 
   @override
@@ -308,6 +312,46 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
               ],
             ),
           ),
+          if (widget.onLimitesChanged != null) ...[
+            const SizedBox(height: 14),
+            CartaoSecao(
+              title: 'Alertas de telemetria',
+              icon: Icons.notifications_active_outlined,
+              trailing: Switch.adaptive(
+                value: widget.limites.ativo,
+                onChanged: (value) => widget.onLimitesChanged!(
+                  widget.limites.copyWith(ativo: value),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.limites.ativo
+                        ? 'Água até ${widget.limites.temperaturaAguaMax.toStringAsFixed(0)} °C • '
+                              'bateria ${widget.limites.bateriaMin.toStringAsFixed(1)} a ${widget.limites.bateriaMax.toStringAsFixed(1)} V • '
+                              'RPM até ${widget.limites.rpmMax.toStringAsFixed(0)} • '
+                              'velocidade até ${widget.limites.velocidadeMax.toStringAsFixed(0)} km/h'
+                        : 'Alertas desligados.',
+                    style: TextStyle(color: palette.textoSuave, fontSize: 12),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final result = await showDialog<LimitesAlerta>(
+                        context: context,
+                        builder: (_) =>
+                            _DialogoLimites(limites: widget.limites),
+                      );
+                      if (result != null) widget.onLimitesChanged!(result);
+                    },
+                    icon: const Icon(Icons.tune, size: 18),
+                    label: const Text('Configurar limites'),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           CartaoSecao(
             child: Row(
@@ -425,6 +469,126 @@ class SeletorDropdown extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+class _DialogoLimites extends StatefulWidget {
+  final LimitesAlerta limites;
+
+  const _DialogoLimites({required this.limites});
+
+  @override
+  State<_DialogoLimites> createState() => _DialogoLimitesState();
+}
+
+class _DialogoLimitesState extends State<_DialogoLimites> {
+  final _formKey = GlobalKey<FormState>();
+  late final _agua = _controller(widget.limites.temperaturaAguaMax, 0);
+  late final _batMin = _controller(widget.limites.bateriaMin, 1);
+  late final _batMax = _controller(widget.limites.bateriaMax, 1);
+  late final _rpm = _controller(widget.limites.rpmMax, 0);
+  late final _velocidade = _controller(widget.limites.velocidadeMax, 0);
+
+  TextEditingController _controller(double value, int decimals) =>
+      TextEditingController(
+        text: value.toStringAsFixed(decimals).replaceAll('.', ','),
+      );
+
+  double? _ler(TextEditingController c) =>
+      double.tryParse(c.text.trim().replaceAll(',', '.'));
+
+  String? _validar(String? value) {
+    final number = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
+    if (number == null || !number.isFinite || number < 0) {
+      return 'Informe um número válido.';
+    }
+    return null;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_agua, _batMin, _batMax, _rpm, _velocidade]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget _campo(TextEditingController c, String label, String sufixo) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextFormField(
+          controller: c,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: label, suffixText: sufixo),
+          validator: _validar,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: const Icon(Icons.notifications_active_outlined),
+      title: const Text('Limites de alerta'),
+      content: SizedBox(
+        width: 360,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _campo(_agua, 'Temperatura máxima da água', '°C'),
+                Row(
+                  children: [
+                    Expanded(child: _campo(_batMin, 'Bateria mínima', 'V')),
+                    const SizedBox(width: 10),
+                    Expanded(child: _campo(_batMax, 'Bateria máxima', 'V')),
+                  ],
+                ),
+                _campo(_rpm, 'RPM máximo', 'rpm'),
+                _campo(_velocidade, 'Velocidade máxima', 'km/h'),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, const LimitesAlerta()),
+          child: const Text('Restaurar padrão'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            final batMin = _ler(_batMin)!;
+            final batMax = _ler(_batMax)!;
+            if (batMin >= batMax) {
+              mostrarAviso(
+                context,
+                'A bateria mínima deve ser menor que a máxima.',
+                tipo: TipoAviso.erro,
+              );
+              return;
+            }
+            Navigator.pop(
+              context,
+              widget.limites.copyWith(
+                temperaturaAguaMax: _ler(_agua),
+                bateriaMin: batMin,
+                bateriaMax: batMax,
+                rpmMax: _ler(_rpm),
+                velocidadeMax: _ler(_velocidade),
+              ),
+            );
+          },
+          child: const Text('Salvar'),
+        ),
+      ],
     );
   }
 }

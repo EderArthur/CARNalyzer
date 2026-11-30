@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:qr/qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,9 +17,13 @@ export 'data/local_preferences.dart';
 export 'core/app_colors.dart';
 export 'core/app_theme.dart';
 import 'services/file_export.dart';
+import 'services/atualizacao_app.dart';
+import 'services/plataforma_web.dart';
 import 'services/log_export.dart';
+import 'services/mensagens_erro.dart';
 import 'services/log_report_pdf.dart';
 import 'models/esp32_telemetry.dart';
+import 'models/limites_alerta.dart';
 import 'models/entrada_log.dart';
 import 'models/frame_can.dart';
 import 'models/frame_telemetria.dart';
@@ -40,6 +46,7 @@ part 'presentation/about_page.dart';
 part 'presentation/configurable_dashboard.dart';
 part 'presentation/signal_graph_view.dart';
 part 'presentation/shared_widgets.dart';
+part 'presentation/home_menu.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());
@@ -54,6 +61,7 @@ class AplicativoCARNalyzer extends StatefulWidget {
 
 class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
   bool isDarkMode = true;
+  bool _entrou = false;
   bool _isLoadingPreferences = true;
   String? _initializationError;
   PersistenciaLocal? _persistencia;
@@ -137,7 +145,7 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
       themeAnimationDuration: const Duration(milliseconds: 250),
       themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
       home: _isLoadingPreferences
-          ? const TelaCarregamento()
+          ? TelaCarregamento(onContinuar: () {})
           : _initializationError != null
           ? Scaffold(
               body: Center(
@@ -173,13 +181,18 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
                 ),
               ),
             )
+          : !_entrou
+          ? TelaCarregamento(
+              pronto: true,
+              onContinuar: () => setState(() => _entrou = true),
+            )
           : ShellPrincipal(
+              abaInicial: 0,
               isDarkMode: isDarkMode,
               onThemeChanged: _atualizarTema,
               persistencia: _persistencia,
               bancoDados: _bancoDados!,
               logsIniciais: _logsIniciais,
-              iniciarSimulacao: true,
             ),
     );
   }
@@ -192,6 +205,7 @@ class ShellPrincipal extends StatefulWidget {
   final BancoDadosLocal bancoDados;
   final List<EntradaLog> logsIniciais;
   final bool iniciarSimulacao;
+  final int abaInicial;
   final VehicleNetworkProfile networkProfile;
   final Esp32BleClient? bleClient;
 
@@ -203,6 +217,7 @@ class ShellPrincipal extends StatefulWidget {
     required this.bancoDados,
     required this.logsIniciais,
     this.iniciarSimulacao = false,
+    this.abaInicial = 1,
     this.networkProfile = const Sear2NetworkProfile(),
     this.bleClient,
   });
@@ -212,7 +227,7 @@ class ShellPrincipal extends StatefulWidget {
 }
 
 class _ShellPrincipalState extends State<ShellPrincipal> {
-  int selected = 1;
+  late int selected = widget.abaInicial;
   bool connected = false;
   bool _isConnecting = false;
   bool _disconnectRequested = false;
@@ -231,6 +246,9 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   final BleLineDecoder _lineDecoder = BleLineDecoder();
   final TelemetrySimulator _simulator = TelemetrySimulator();
   bool _simulationEnabled = false;
+  bool _modoDesenvolvedor = false;
+  int _toquesVersao = 0;
+  DateTime _ultimoToqueVersao = DateTime(0);
   final Stopwatch _recordingClock = Stopwatch();
   late final CanTelemetryDecoder _canDecoder;
   bool _deviceSimulation = false;
@@ -244,6 +262,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   bool _frameSaveErrorShown = false;
   BleDevice? _connectedDevice;
   Esp32Telemetry? _telemetry;
+  LimitesAlerta _limites = const LimitesAlerta();
   StreamSubscription<Uint8List>? _telemetrySubscription;
   StreamSubscription<bool>? _connectionSubscription;
 
@@ -262,6 +281,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     final persistence = widget.persistencia;
     if (persistence == null) return;
 
+    _limites = persistence.carregarLimites();
+    _modoDesenvolvedor = persistence.modoDesenvolvedor;
     final vehicle = persistence.carregarVeiculo();
     brand = vehicle.brand;
     model = vehicle.model;
@@ -329,7 +350,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       });
     } catch (error, stackTrace) {
       debugPrint('Não foi possível conectar ao ESP32: $error\n$stackTrace');
-      _mostrarErroBluetooth('Não foi possível conectar ao ESP32: $error');
+      _mostrarErroBluetooth(MensagensErro.bluetooth(error));
     } finally {
       if (mounted) setState(() => _isConnecting = false);
     }
@@ -343,7 +364,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       _limparEstadoConexao();
     } catch (error, stackTrace) {
       debugPrint('Não foi possível desconectar do ESP32: $error\n$stackTrace');
-      _mostrarErroBluetooth('Não foi possível desconectar do ESP32: $error');
+      _mostrarErroBluetooth(MensagensErro.bluetooth(error));
     } finally {
       _disconnectRequested = false;
       if (mounted) setState(() => _isConnecting = false);
@@ -531,7 +552,9 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         debugPrint('Não foi possível salvar um frame CAN: $error\n$stackTrace');
         if (!_frameSaveErrorShown && mounted) {
           _frameSaveErrorShown = true;
-          _mostrarErroBluetooth('Um frame CAN não pôde ser salvo: $error');
+          _mostrarErroBluetooth(
+            'Um frame CAN não pôde ser salvo. ${MensagensErro.geral(error)}',
+          );
         }
       }
     });
@@ -561,7 +584,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         if (!_frameSaveErrorShown && mounted) {
           _frameSaveErrorShown = true;
           _mostrarErroBluetooth(
-            'Um frame recebido não pôde ser salvo no log: $error',
+            'Um frame recebido não pôde ser salvo no log. '
+            '${MensagensErro.geral(error)}',
           );
         }
       }
@@ -570,7 +594,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   void _onErroTelemetria(Object error, StackTrace stackTrace) {
     debugPrint('Erro no fluxo BLE do ESP32: $error\n$stackTrace');
-    _mostrarErroBluetooth('A conexão BLE apresentou um erro: $error');
+    _mostrarErroBluetooth(MensagensErro.bluetooth(error));
   }
 
   void _mostrarErroBluetooth(String message) {
@@ -592,6 +616,70 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         ),
       );
     }
+  }
+
+  /// Easter egg: 5 toques seguidos na versão liberam a simulação.
+  void _tocarVersao() {
+    final agora = DateTime.now();
+    if (agora.difference(_ultimoToqueVersao) > const Duration(seconds: 2)) {
+      _toquesVersao = 0;
+    }
+    _ultimoToqueVersao = agora;
+    _toquesVersao++;
+    final faltam = 5 - _toquesVersao;
+    if (faltam > 0) {
+      if (_toquesVersao >= 2) {
+        mostrarAviso(
+          context,
+          _modoDesenvolvedor
+              ? 'Faltam $faltam toques para desativar o modo desenvolvedor.'
+              : 'Faltam $faltam toques para ativar o modo desenvolvedor.',
+        );
+      }
+      return;
+    }
+    _toquesVersao = 0;
+    final ativo = !_modoDesenvolvedor;
+    if (!ativo && _simulationEnabled && !isRecording) _alternarSimulacao();
+    setState(() => _modoDesenvolvedor = ativo);
+    unawaited(
+      widget.persistencia?.salvarModoDesenvolvedor(ativo) ??
+          Future<void>.value(),
+    );
+    mostrarAviso(
+      context,
+      ativo
+          ? 'Modo desenvolvedor ativado: a simulação está disponível no topo.'
+          : 'Modo desenvolvedor desativado.',
+      tipo: TipoAviso.sucesso,
+    );
+  }
+
+  void _abrirMenu() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => MenuPrincipal(
+          onVersao: _tocarVersao,
+          onAbrir: (aba) {
+            Navigator.of(routeContext).pop();
+            setState(() => selected = aba);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _deslizarAba(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity.abs() < 350) return;
+    final next = (selected + (velocity < 0 ? 1 : -1)).clamp(0, 3);
+    if (next != selected) setState(() => selected = next);
+  }
+
+  void atualizarLimites(LimitesAlerta limites) {
+    setState(() => _limites = limites);
+    final persistence = widget.persistencia;
+    if (persistence != null) unawaited(persistence.salvarLimites(limites));
   }
 
   Future<void> adicionarLog(EntradaLog log) async {
@@ -640,7 +728,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     if (!mounted) return;
     mostrarAviso(
       context,
-      'Não foi possível $acao: $error',
+      'Não foi possível $acao. ${MensagensErro.geral(error)}',
       tipo: TipoAviso.erro,
     );
   }
@@ -797,6 +885,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         isConnecting: _isConnecting,
         deviceName: _connectedDevice?.name,
         onVehicleChanged: atualizarVeiculo,
+        limites: _limites,
+        onLimitesChanged: atualizarLimites,
         onToggleRecording: alternarGravacao,
       ),
       PaginaTelemetria(
@@ -841,7 +931,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           );
         },
       ),
-      const PaginaSobre(),
+      PaginaSobre(onVersao: _tocarVersao),
     ];
 
     final palette = PaletaApp.of(context);
@@ -859,12 +949,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               ? CoresAplicacao.yellow
               : CoresAplicacao.green)
         : CoresAplicacao.red;
+    final alertas = _limites.avaliar(_telemetry);
     final canToggleSimulation =
         !(isRecording || _isStartingRecording || connected || _isConnecting);
 
     final content = Column(
       children: [
         _FaixaStatus(
+          onMenu: _abrirMenu,
           icon: _simulationEnabled
               ? Icons.science_outlined
               : connected
@@ -874,6 +966,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           color: statusColor,
           deviceName: connected ? _connectedDevice?.name : null,
           simulationEnabled: _simulationEnabled,
+          showSimulation: _modoDesenvolvedor || _simulationEnabled,
           onSimulationChanged: canToggleSimulation
               ? (_) => _alternarSimulacao()
               : null,
@@ -882,6 +975,13 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               : isRecording
               ? 'Finalize a gravação para trocar a fonte'
               : 'Desconecte o ESP32 para simular',
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          child: alertas.isEmpty
+              ? const SizedBox(width: double.infinity)
+              : _FaixaAlertas(alertas: alertas),
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 220),
@@ -912,7 +1012,12 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               : const SizedBox(width: double.infinity),
         ),
         Expanded(
-          child: IndexedStack(index: selected, children: pages),
+          child: GestureDetector(
+            onHorizontalDragEnd: _deslizarAba,
+            child: SelectionArea(
+              child: IndexedStack(index: selected, children: pages),
+            ),
+          ),
         ),
       ],
     );
@@ -939,7 +1044,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                     labelType: NavigationRailLabelType.all,
                     leading: Padding(
                       padding: const EdgeInsets.only(top: 8, bottom: 16),
-                      child: LogoCarnalyzer(size: 40, palette: palette),
+                      child: Tooltip(
+                        message: 'Menu inicial',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: _abrirMenu,
+                          child: LogoCarnalyzer(size: 40, palette: palette),
+                        ),
+                      ),
                     ),
                     destinations: [
                       for (final d in destinations)
@@ -979,20 +1091,24 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 }
 
 class _FaixaStatus extends StatelessWidget {
+  final VoidCallback onMenu;
   final IconData icon;
   final String text;
   final Color color;
   final String? deviceName;
   final bool simulationEnabled;
+  final bool showSimulation;
   final ValueChanged<bool>? onSimulationChanged;
   final String? simulationHint;
 
   const _FaixaStatus({
+    required this.onMenu,
     required this.icon,
     required this.text,
     required this.color,
     required this.deviceName,
     required this.simulationEnabled,
+    required this.showSimulation,
     required this.onSimulationChanged,
     required this.simulationHint,
   });
@@ -1003,9 +1119,15 @@ class _FaixaStatus extends StatelessWidget {
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 6, 4),
+        padding: const EdgeInsets.fromLTRB(2, 4, 6, 4),
         child: Row(
           children: [
+            IconButton(
+              tooltip: 'Menu inicial',
+              visualDensity: VisualDensity.compact,
+              onPressed: onMenu,
+              icon: Icon(Icons.apps, size: 20, color: palette.textoSuave),
+            ),
             PontoStatus(color: color, glow: color == CoresAplicacao.green),
             const SizedBox(width: 8),
             Icon(icon, size: 16, color: palette.textoSuave),
@@ -1022,25 +1144,80 @@ class _FaixaStatus extends StatelessWidget {
                 ),
               ),
             ),
-            Tooltip(
-              message: simulationHint ?? 'Alternar telemetria simulada',
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Simular',
-                    style: TextStyle(fontSize: 12, color: palette.textoSuave),
-                  ),
-                  Semantics(
-                    label: 'Simular dados do veículo',
-                    child: Transform.scale(
-                      scale: .8,
-                      child: Switch.adaptive(
-                        value: simulationEnabled,
-                        onChanged: onSimulationChanged,
+            if (showSimulation)
+              Tooltip(
+                message: simulationHint ?? 'Alternar telemetria simulada',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Simular',
+                      style: TextStyle(fontSize: 12, color: palette.textoSuave),
+                    ),
+                    Semantics(
+                      label: 'Simular dados do veículo',
+                      child: Transform.scale(
+                        scale: .8,
+                        child: Switch.adaptive(
+                          value: simulationEnabled,
+                          onChanged: onSimulationChanged,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FaixaAlertas extends StatelessWidget {
+  final List<AlertaTelemetria> alertas;
+
+  const _FaixaAlertas({required this.alertas});
+
+  @override
+  Widget build(BuildContext context) {
+    final critico = alertas.any((a) => a.nivel == NivelAlerta.critico);
+    final color = critico ? CoresAplicacao.red : CoresAplicacao.yellow;
+    final palette = PaletaApp.of(context);
+    return Semantics(
+      liveRegion: true,
+      label: 'Alertas de telemetria',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: palette.escuro ? .16 : .12),
+          border: Border(
+            bottom: BorderSide(color: color.withValues(alpha: .6)),
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              critico ? Icons.error_outline : Icons.warning_amber_rounded,
+              color: color,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final alerta in alertas)
+                    Text(
+                      alerta.mensagem,
+                      style: TextStyle(
+                        color: palette.texto,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -1129,7 +1306,7 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
   StreamSubscription<BleDevice>? _scanSubscription;
   Timer? _scanTimer;
   bool _scanning = false;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -1150,7 +1327,7 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
       },
       onError: (Object error, StackTrace stackTrace) {
         debugPrint('Erro ao buscar dispositivos BLE: $error\n$stackTrace');
-        if (mounted) setState(() => _error = error.toString());
+        if (mounted) setState(() => _error = error);
       },
     );
   }
@@ -1176,7 +1353,7 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
       if (mounted) {
         setState(() {
           _scanning = false;
-          _error = error.toString();
+          _error = error;
         });
       }
     }
@@ -1189,7 +1366,7 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
       await widget.client.stopScan();
     } catch (error, stackTrace) {
       debugPrint('Não foi possível encerrar a busca BLE: $error\n$stackTrace');
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = error);
     } finally {
       if (mounted) setState(() => _scanning = false);
     }
@@ -1232,16 +1409,37 @@ class _DialogoDispositivosBleState extends State<_DialogoDispositivosBle> {
             ),
             const SizedBox(height: 12),
             if (_error != null) ...[
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: colorScheme.error.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  'Falha na busca: $_error',
-                  style: TextStyle(color: colorScheme.error),
-                ),
+              Builder(
+                builder: (context) {
+                  final cancelled = MensagensErro.foiCancelado(_error!);
+                  final color = colorScheme.error;
+                  return Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          cancelled
+                              ? Icons.info_outline
+                              : Icons.bluetooth_disabled,
+                          color: color,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            MensagensErro.bluetooth(_error!),
+                            style: TextStyle(color: color),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 8),
             ],
