@@ -1,8 +1,7 @@
 name: Publicar versão web
 
+# Execucao manual enquanto o GitHub Pages nao estiver ativado no repositorio.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
