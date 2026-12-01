@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.0.4';
+const versaoApp = '1.0.5';
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 

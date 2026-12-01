@@ -52,6 +52,7 @@ part 'presentation/signal_graph_view.dart';
 part 'presentation/shared_widgets.dart';
 part 'presentation/home_menu.dart';
 part 'presentation/compare_page.dart';
+part 'presentation/termos_page.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());

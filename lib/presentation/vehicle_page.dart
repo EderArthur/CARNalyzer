@@ -215,325 +215,333 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
       widget.model,
     );
 
-    return ConteudoPagina(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CabecalhoPagina(
-            title: 'Configuração',
-            subtitle: 'Veículo, conexão e preferências',
-            badge: SeloStatus(
-              text: connected ? 'CONECTADO' : 'DESCONECTADO',
-              color: connected ? CoresAplicacao.green : CoresAplicacao.red,
-            ),
-          ),
-          const SizedBox(height: 20),
-          CartaoSecao(
-            title: 'Veículo',
-            icon: Icons.directions_car_filled_outlined,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${widget.brand} ${widget.model}',
-                  style: TextStyle(
-                    color: palette.texto,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  'Ano ${widget.year} • Ecossistema Stellantis',
-                  style: TextStyle(color: palette.textoSuave, fontSize: 13),
-                ),
-                const SizedBox(height: 16),
-                const RotuloCampo('MODELO'),
-                const SizedBox(height: 6),
-                SeletorDropdown(
-                  value: widget.brand,
-                  items: _comValorAtual(
-                    catalogoVeiculos.keys.toList(),
-                    widget.brand,
-                  ),
-                  onChanged: _trocarModelo,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const RotuloCampo('VERSÃO'),
-                          const SizedBox(height: 6),
-                          SeletorDropdown(
-                            value: widget.model,
-                            items: versions,
-                            onChanged: (v) => widget.onVehicleChanged(
-                              widget.brand,
-                              v,
-                              widget.year,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const RotuloCampo('ANO'),
-                          const SizedBox(height: 6),
-                          SeletorDropdown(
-                            value: widget.year,
-                            items: _comValorAtual(anosDisponiveis, widget.year),
-                            onChanged: (v) => widget.onVehicleChanged(
-                              widget.brand,
-                              widget.model,
-                              v,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (widget.isRecording) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'A gravação atual mantém o veículo do momento em que começou.',
-                    style: TextStyle(color: palette.textoSuave, fontSize: 12),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          CartaoSecao(
-            title: 'Conexão ESP32',
-            icon: Icons.bluetooth,
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: connectionColor.withValues(alpha: .12),
-                        border: Border.all(
-                          color: connectionColor.withValues(alpha: .5),
-                        ),
-                      ),
-                      child: Icon(
-                        connected
-                            ? Icons.bluetooth_connected
-                            : widget.isConnecting
-                            ? Icons.bluetooth_searching
-                            : Icons.bluetooth_disabled,
-                        color: connectionColor,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            connected
-                                ? 'Status: Conectado${widget.deviceName == null ? '' : ' • ${widget.deviceName}'}'
-                                : 'Status: Desconectado',
-                            style: TextStyle(
-                              color: palette.texto,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            connected
-                                ? 'ESP32 conectado por Bluetooth Low Energy'
-                                : 'Ligue o ESP32 e ative o Bluetooth',
-                            style: TextStyle(
-                              color: palette.textoSuave,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: connected
-                      ? OutlinedButton.icon(
-                          onPressed: widget.isConnecting
-                              ? null
-                              : widget.onConnect,
-                          icon: const Icon(Icons.link_off, size: 18),
-                          label: const Text('DESCONECTAR ESP32'),
-                        )
-                      : FilledButton.icon(
-                          onPressed: widget.isConnecting
-                              ? null
-                              : widget.onConnect,
-                          icon: widget.isConnecting
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.bluetooth_searching, size: 18),
-                          label: Text(
-                            widget.isConnecting
-                                ? 'CONECTANDO AO ESP32...'
-                                : 'CONECTAR ESP32 VIA BLE',
-                          ),
-                        ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          CartaoSecao(
-            title: 'Gravação de log',
-            icon: Icons.fiber_manual_record_outlined,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.isRecording
-                      ? 'Gravando telemetria e frames CAN da sessão atual.'
-                      : 'Grava telemetria e frames CAN no banco local.',
-                  style: TextStyle(color: palette.textoSuave, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: widget.onToggleRecording ?? () {},
-                    icon: Icon(
-                      widget.isRecording
-                          ? Icons.stop_circle_outlined
-                          : Icons.fiber_manual_record,
-                      size: 18,
-                    ),
-                    label: Text(
-                      widget.isRecording ? 'PARAR LOG' : 'GRAVAR LOG',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: widget.isRecording
-                          ? CoresAplicacao.red
-                          : CoresAplicacao.green,
-                      side: BorderSide(
-                        color: widget.isRecording
-                            ? CoresAplicacao.red
-                            : CoresAplicacao.green,
-                      ),
-                      backgroundColor:
-                          (widget.isRecording
-                                  ? CoresAplicacao.red
-                                  : CoresAplicacao.green)
-                              .withValues(alpha: .06),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (widget.onLerDtcs != null) ...[
-            const SizedBox(height: 14),
-            _cartaoDtc(palette),
-          ],
-          if (widget.onLimitesChanged != null) ...[
-            const SizedBox(height: 14),
-            CartaoSecao(
-              title: 'Alertas de telemetria',
-              icon: Icons.notifications_active_outlined,
-              trailing: Switch.adaptive(
-                value: widget.limites.ativo,
-                onChanged: (value) => widget.onLimitesChanged!(
-                  widget.limites.copyWith(ativo: value),
-                ),
+    return SelectionContainer.disabled(
+      child: ConteudoPagina(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CabecalhoPagina(
+              title: 'Configuração',
+              subtitle: 'Veículo, conexão e preferências',
+              badge: SeloStatus(
+                text: connected ? 'CONECTADO' : 'DESCONECTADO',
+                color: connected ? CoresAplicacao.green : CoresAplicacao.red,
               ),
+            ),
+            const SizedBox(height: 20),
+            CartaoSecao(
+              title: 'Veículo',
+              icon: Icons.directions_car_filled_outlined,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.limites.ativo
-                        ? 'Água até ${widget.limites.temperaturaAguaMax.toStringAsFixed(0)} °C • '
-                              'bateria ${widget.limites.bateriaMin.toStringAsFixed(1)} a ${widget.limites.bateriaMax.toStringAsFixed(1)} V • '
-                              'RPM até ${widget.limites.rpmMax.toStringAsFixed(0)} • '
-                              'velocidade até ${widget.limites.velocidadeMax.toStringAsFixed(0)} km/h'
-                        : 'Alertas desligados.',
+                    '${widget.brand} ${widget.model}',
+                    style: TextStyle(
+                      color: palette.texto,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    'Ano ${widget.year} • Ecossistema Stellantis',
+                    style: TextStyle(color: palette.textoSuave, fontSize: 13),
+                  ),
+                  const SizedBox(height: 16),
+                  const RotuloCampo('MODELO'),
+                  const SizedBox(height: 6),
+                  SeletorDropdown(
+                    value: widget.brand,
+                    items: _comValorAtual(
+                      catalogoVeiculos.keys.toList(),
+                      widget.brand,
+                    ),
+                    onChanged: _trocarModelo,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const RotuloCampo('VERSÃO'),
+                            const SizedBox(height: 6),
+                            SeletorDropdown(
+                              value: widget.model,
+                              items: versions,
+                              onChanged: (v) => widget.onVehicleChanged(
+                                widget.brand,
+                                v,
+                                widget.year,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const RotuloCampo('ANO'),
+                            const SizedBox(height: 6),
+                            SeletorDropdown(
+                              value: widget.year,
+                              items: _comValorAtual(
+                                anosDisponiveis,
+                                widget.year,
+                              ),
+                              onChanged: (v) => widget.onVehicleChanged(
+                                widget.brand,
+                                widget.model,
+                                v,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (widget.isRecording) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'A gravação atual mantém o veículo do momento em que começou.',
+                      style: TextStyle(color: palette.textoSuave, fontSize: 12),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            CartaoSecao(
+              title: 'Conexão ESP32',
+              icon: Icons.bluetooth,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: connectionColor.withValues(alpha: .12),
+                          border: Border.all(
+                            color: connectionColor.withValues(alpha: .5),
+                          ),
+                        ),
+                        child: Icon(
+                          connected
+                              ? Icons.bluetooth_connected
+                              : widget.isConnecting
+                              ? Icons.bluetooth_searching
+                              : Icons.bluetooth_disabled,
+                          color: connectionColor,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              connected
+                                  ? 'Status: Conectado${widget.deviceName == null ? '' : ' • ${widget.deviceName}'}'
+                                  : 'Status: Desconectado',
+                              style: TextStyle(
+                                color: palette.texto,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              connected
+                                  ? 'ESP32 conectado por Bluetooth Low Energy'
+                                  : 'Ligue o ESP32 e ative o Bluetooth',
+                              style: TextStyle(
+                                color: palette.textoSuave,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: connected
+                        ? OutlinedButton.icon(
+                            onPressed: widget.isConnecting
+                                ? null
+                                : widget.onConnect,
+                            icon: const Icon(Icons.link_off, size: 18),
+                            label: const Text('DESCONECTAR ESP32'),
+                          )
+                        : FilledButton.icon(
+                            onPressed: widget.isConnecting
+                                ? null
+                                : widget.onConnect,
+                            icon: widget.isConnecting
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.bluetooth_searching,
+                                    size: 18,
+                                  ),
+                            label: Text(
+                              widget.isConnecting
+                                  ? 'CONECTANDO AO ESP32...'
+                                  : 'CONECTAR ESP32 VIA BLE',
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            CartaoSecao(
+              title: 'Gravação de log',
+              icon: Icons.fiber_manual_record_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.isRecording
+                        ? 'Gravando telemetria e frames CAN da sessão atual.'
+                        : 'Grava telemetria e frames CAN no banco local.',
                     style: TextStyle(color: palette.textoSuave, fontSize: 12),
                   ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final result = await showDialog<LimitesAlerta>(
-                        context: context,
-                        builder: (_) =>
-                            _DialogoLimites(limites: widget.limites),
-                      );
-                      if (result != null) widget.onLimitesChanged!(result);
-                    },
-                    icon: const Icon(Icons.tune, size: 18),
-                    label: const Text('Configurar limites'),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onToggleRecording ?? () {},
+                      icon: Icon(
+                        widget.isRecording
+                            ? Icons.stop_circle_outlined
+                            : Icons.fiber_manual_record,
+                        size: 18,
+                      ),
+                      label: Text(
+                        widget.isRecording ? 'PARAR LOG' : 'GRAVAR LOG',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: widget.isRecording
+                            ? CoresAplicacao.red
+                            : CoresAplicacao.green,
+                        side: BorderSide(
+                          color: widget.isRecording
+                              ? CoresAplicacao.red
+                              : CoresAplicacao.green,
+                        ),
+                        backgroundColor:
+                            (widget.isRecording
+                                    ? CoresAplicacao.red
+                                    : CoresAplicacao.green)
+                                .withValues(alpha: .06),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.onLerDtcs != null) ...[
+              const SizedBox(height: 14),
+              _cartaoDtc(palette),
+            ],
+            if (widget.onLimitesChanged != null) ...[
+              const SizedBox(height: 14),
+              CartaoSecao(
+                title: 'Alertas de telemetria',
+                icon: Icons.notifications_active_outlined,
+                trailing: Switch.adaptive(
+                  value: widget.limites.ativo,
+                  onChanged: (value) => widget.onLimitesChanged!(
+                    widget.limites.copyWith(ativo: value),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.limites.ativo
+                          ? 'Água até ${widget.limites.temperaturaAguaMax.toStringAsFixed(0)} °C • '
+                                'bateria ${widget.limites.bateriaMin.toStringAsFixed(1)} a ${widget.limites.bateriaMax.toStringAsFixed(1)} V • '
+                                'RPM até ${widget.limites.rpmMax.toStringAsFixed(0)} • '
+                                'velocidade até ${widget.limites.velocidadeMax.toStringAsFixed(0)} km/h'
+                          : 'Alertas desligados.',
+                      style: TextStyle(color: palette.textoSuave, fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final result = await showDialog<LimitesAlerta>(
+                          context: context,
+                          builder: (_) =>
+                              _DialogoLimites(limites: widget.limites),
+                        );
+                        if (result != null) widget.onLimitesChanged!(result);
+                      },
+                      icon: const Icon(Icons.tune, size: 18),
+                      label: const Text('Configurar limites'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            CartaoSecao(
+              child: Row(
+                children: [
+                  Icon(
+                    widget.isDarkMode
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                    color: palette.destaque,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Tema',
+                      style: TextStyle(
+                        color: palette.texto,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    widget.isDarkMode ? 'Escuro' : 'Claro',
+                    style: TextStyle(
+                      color: palette.textoSuave,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch.adaptive(
+                    value: widget.isDarkMode,
+                    onChanged: widget.onThemeChanged,
                   ),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          CartaoSecao(
-            child: Row(
-              children: [
-                Icon(
-                  widget.isDarkMode
-                      ? Icons.dark_mode_outlined
-                      : Icons.light_mode_outlined,
-                  color: palette.destaque,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Tema',
-                    style: TextStyle(
-                      color: palette.texto,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                Text(
-                  widget.isDarkMode ? 'Escuro' : 'Claro',
-                  style: TextStyle(
-                    color: palette.textoSuave,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Switch.adaptive(
-                  value: widget.isDarkMode,
-                  onChanged: widget.onThemeChanged,
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -30,178 +30,187 @@ class PaginaSobre extends StatelessWidget {
         ? CoresAplicacao.lightBorder
         : CoresAplicacao.border;
 
-    return ConteudoPagina(
-      child: Column(
-        children: [
-          const SizedBox(height: 16),
-          LogoCarnalyzer(size: 76, palette: PaletaApp.of(context)),
-          const SizedBox(height: 12),
-          Text(
-            'CARNalyzer',
-            style: TextStyle(
-              color: textColor,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
+    // Textos e botões desta tela não precisam de seleção; sem ela,
+    // os toques (como na versão do app) não viram seleção de texto.
+    return SelectionContainer.disabled(
+      child: ConteudoPagina(
+        child: Column(
+          children: [
+            const SizedBox(height: 16),
+            LogoCarnalyzer(size: 76, palette: PaletaApp.of(context)),
+            const SizedBox(height: 12),
+            Text(
+              'CARNalyzer',
+              style: TextStyle(
+                color: textColor,
+                fontSize: 22,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-          const SizedBox(height: 2),
-          const Text(
-            'STELLANTIS TEST TOOL',
-            style: TextStyle(
-              color: CoresAplicacao.yellow,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w900,
+            const SizedBox(height: 2),
+            const Text(
+              'STELLANTIS TEST TOOL',
+              style: TextStyle(
+                color: CoresAplicacao.yellow,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-          GestureDetector(
-            onTap: onVersao,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text(
-                'Versão $versaoApp',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+            GestureDetector(
+              onTap: onVersao,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Text(
+                  'Versão $versaoApp',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 19),
-          CartaoInformativo(
-            child: Column(
-              children: [
-                Text(
-                  '"Monitoramento e análise de dados\nveiculares em tempo real"',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Desenvolvido sob padrões restritos de engenharia\n'
-                  'automotiva para validação e testes de pista.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: mutedColor,
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: RotuloCampo('RECURSOS'),
-          ),
-          const SizedBox(height: 8),
-          const CartaoInformativo(
-            child: Column(
-              children: [
-                _ItemRecurso(
-                  Icons.bluetooth_connected,
-                  'Telemetria ao vivo via ESP32 BLE',
-                ),
-                _ItemRecurso(
-                  Icons.dashboard_customize_outlined,
-                  'Painel configurável com sinais do DBC',
-                ),
-                _ItemRecurso(
-                  Icons.show_chart,
-                  'Gráficos com até oito sinais, cursor e zoom',
-                ),
-                _ItemRecurso(
-                  Icons.file_open_outlined,
-                  'Importação de capturas ASC e BLF',
-                ),
-                _ItemRecurso(
-                  Icons.storage_outlined,
-                  'Histórico em SQLite local com exportação',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: RotuloCampo('BAIXAR O APP'),
-          ),
-          const SizedBox(height: 8),
-          const CartaoDownload(),
-          const SizedBox(height: 20),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: RotuloCampo('EQUIPE TÉCNICA'),
-          ),
-          const SizedBox(height: 8),
-          const CartaoInformativo(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                LinhaEquipe('Scrum Master', 'Eder Arthur'),
-                LinhaEquipe('Hardware', 'Lucas Bispo'),
-                LinhaEquipe('Software', 'Luiz Henrique'),
-                LinhaEquipe(
-                  'Mobile Integration',
-                  'Wagnus Corrêa',
-                  ultima: true,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: CoresAplicacao.orange.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: const Icon(
-                    Icons.account_tree_outlined,
-                    color: CoresAplicacao.orange,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Repositório\ndo Projeto',
+            const SizedBox(height: 19),
+            CartaoInformativo(
+              child: Column(
+                children: [
+                  Text(
+                    '"Monitoramento e análise de dados\nveiculares em tempo real"',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: textColor,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      fontSize: 11,
                     ),
                   ),
-                ),
-                TextButton(
-                  onPressed: () => _abrirRepositorio(context),
-                  child: const Text(
-                    'Acessar repositório',
+                  const SizedBox(height: 12),
+                  Text(
+                    'Desenvolvido sob padrões restritos de engenharia\n'
+                    'automotiva para validação e testes de pista.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: CoresAplicacao.orange,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                      color: mutedColor,
+                      fontSize: 12.5,
+                      height: 1.5,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: RotuloCampo('RECURSOS'),
+            ),
+            const SizedBox(height: 8),
+            const CartaoInformativo(
+              child: Column(
+                children: [
+                  _ItemRecurso(
+                    Icons.bluetooth_connected,
+                    'Telemetria ao vivo via ESP32 BLE',
+                  ),
+                  _ItemRecurso(
+                    Icons.dashboard_customize_outlined,
+                    'Painel configurável com sinais do DBC',
+                  ),
+                  _ItemRecurso(
+                    Icons.show_chart,
+                    'Gráficos com até oito sinais, cursor e zoom',
+                  ),
+                  _ItemRecurso(
+                    Icons.file_open_outlined,
+                    'Importação de capturas ASC e BLF',
+                  ),
+                  _ItemRecurso(
+                    Icons.storage_outlined,
+                    'Histórico em SQLite local com exportação',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: RotuloCampo('BAIXAR O APP'),
+            ),
+            const SizedBox(height: 8),
+            const CartaoDownload(),
+            const SizedBox(height: 20),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: RotuloCampo('EQUIPE TÉCNICA'),
+            ),
+            const SizedBox(height: 8),
+            const CartaoInformativo(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  LinhaEquipe('Scrum Master', 'Eder Arthur'),
+                  LinhaEquipe('Hardware', 'Lucas Bispo'),
+                  LinhaEquipe('Software', 'Luiz Henrique'),
+                  LinhaEquipe(
+                    'Mobile Integration',
+                    'Wagnus Corrêa',
+                    ultima: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: surfaceColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: CoresAplicacao.orange.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: const Icon(
+                      Icons.account_tree_outlined,
+                      color: CoresAplicacao.orange,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Repositório\ndo Projeto',
+                      style: TextStyle(
+                        color: textColor,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _abrirRepositorio(context),
+                    child: const Text(
+                      'Acessar repositório',
+                      style: TextStyle(
+                        color: CoresAplicacao.orange,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            const CartaoTermos(),
+          ],
+        ),
       ),
     );
   }
