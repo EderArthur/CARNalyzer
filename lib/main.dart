@@ -58,6 +58,7 @@ part 'presentation/home_menu.dart';
 part 'presentation/compare_page.dart';
 part 'presentation/termos_page.dart';
 part 'presentation/modo_direcao.dart';
+part 'presentation/montador_painel.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());
@@ -263,6 +264,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   bool _simulacaoPausada = false;
   bool _modoDirecao = false;
   EscolhaPainel _escolhaPainel = const EscolhaPainel.automatico();
+  List<PainelMontado> _paineisMontados = const [];
   bool _fabDirecaoVisivel = true;
   bool _noFimDaPagina = false;
   bool _termosRecusados = false;
@@ -309,6 +311,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     _limites = persistence.carregarLimites();
     _modoDesenvolvedor = persistence.modoDesenvolvedor;
     _escolhaPainel = EscolhaPainel.ler(persistence.estiloPainel);
+    _paineisMontados = _lerPaineisMontados(persistence.paineisMontados);
     if (persistence.termosAceitos != dataTermosUso) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pedirAceiteTermos());
     }
@@ -754,13 +757,29 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     );
   }
 
+  static List<PainelMontado> _lerPaineisMontados(String? json) {
+    if (json == null) return const [];
+    try {
+      final lista = jsonDecode(json);
+      if (lista is! List) return const [];
+      return [
+        for (final item in lista.take(3))
+          if (PainelMontado.fromJson(item) case final painel?) painel,
+      ];
+    } on FormatException {
+      return const [];
+    }
+  }
+
   Future<void> _pedirAceiteTermos() async {
     if (!mounted) return;
     final resposta = await mostrarAceiteTermos(context);
     if (!mounted) return;
     if (resposta == RespostaTermos.recusou) {
-      // Sem o aceite o app fica bloqueado. No navegador o app não consegue se
-      // fechar, então a tela de bloqueio é que impede o uso.
+      /*
+      Sem o aceite o app fica bloqueado. No navegador o app não consegue se
+      fechar, então a tela de bloqueio é que impede o uso.
+      */
       setState(() => _termosRecusados = true);
       if (!kIsWeb) unawaited(SystemNavigator.pop());
       return;
@@ -804,8 +823,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
-  // Botão flutuante do Modo Painel: some perto do fim da página e depois de
-  // alguns segundos parado; volta ao tocar a tela ou rolar, menos no fim.
+  /*
+  Botão flutuante do Modo Painel: some perto do fim da página e depois de
+  alguns segundos parado; volta ao tocar a tela ou rolar, menos no fim.
+  */
   bool _aoRolar(ScrollNotification n) {
     if (selected != 1 || n.depth != 0) return false;
     if (axisDirectionToAxis(n.metrics.axisDirection) != Axis.vertical) {
@@ -838,18 +859,23 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     });
   }
 
-  Widget? _botaoModoPainel() {
+  Widget? _botaoModoPainel({bool comBarraDeAbas = true}) {
     if (selected != 1) return null;
     final visivel = _fabDirecaoVisivel;
+    /*
+    O botão desce e some atrás da barra das abas: o recorte vai até a borda
+    de cima da barra, então ele não passa por cima dela.
+    */
     return IgnorePointer(
       ignoring: !visivel,
-      child: AnimatedSlide(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-        offset: visivel ? Offset.zero : const Offset(0, 1.6),
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: visivel ? 1 : 0,
+      child: ClipRect(
+        clipper: _AteABarraDeAbas(
+          comBarraDeAbas ? kFloatingActionButtonMargin : 200,
+        ),
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 380),
+          curve: visivel ? Curves.easeOutCubic : Curves.easeInCubic,
+          offset: visivel ? Offset.zero : const Offset(0, 1.5),
           child: Transform.scale(
             scale: 0.85,
             alignment: Alignment.bottomRight,
@@ -1210,21 +1236,30 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         Expanded(
           child: AnimatedBuilder(
             animation: _dashboard,
-            builder: (context, child) => RawGestureDetector(
-              // Toques que começam no gráfico ficam com o gráfico; no resto da
-              // tela o arrasto lateral troca de aba.
-              gestures: {
-                _ArrastoEntreAbas:
-                    GestureRecognizerFactoryWithHandlers<_ArrastoEntreAbas>(
-                      _ArrastoEntreAbas.new,
-                      (r) => r.onEnd = _deslizarAba,
-                    ),
-              },
-              child: child,
+            builder: (context, child) => SelectionArea(
+              /*
+              Toques que começam no gráfico ficam com o gráfico; no resto da
+              tela o arrasto lateral troca de aba. O detector fica dentro da
+              SelectionArea para o arrasto de seleção do toque não ganhar a
+              disputa pelo gesto, e usa a mesma sensibilidade do sistema que a
+              rolagem da página.
+              */
+              child: RawGestureDetector(
+                gestures: {
+                  _ArrastoEntreAbas:
+                      GestureRecognizerFactoryWithHandlers<_ArrastoEntreAbas>(
+                        _ArrastoEntreAbas.new,
+                        (r) => r
+                          ..onEnd = _deslizarAba
+                          ..gestureSettings = MediaQuery.gestureSettingsOf(
+                            context,
+                          ),
+                      ),
+                },
+                child: child,
+              ),
             ),
-            child: SelectionArea(
-              child: IndexedStack(index: selected, children: pages),
-            ),
+            child: IndexedStack(index: selected, children: pages),
           ),
         ),
       ],
@@ -1280,7 +1315,29 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           statusText: statusText,
           statusColor: statusColor,
           onSair: _sairModoDirecao,
-          escolha: _escolhaPainel,
+          /*
+          Fora do modo Entusiasta, estilo ou painel próprio escolhido vira
+          Automático. A escolha salva fica guardada e volta quando o modo é
+          ativado de novo.
+          */
+          escolha:
+              _modoDesenvolvedor ||
+                  _escolhaPainel.automatico ||
+                  (_escolhaPainel.estilo == null &&
+                      _escolhaPainel.montado == null)
+              ? _escolhaPainel
+              : const EscolhaPainel.automatico(),
+          modoEntusiasta: _modoDesenvolvedor,
+          paineisMontados: _paineisMontados,
+          onPaineisMontadosChanged: (lista) {
+            setState(() => _paineisMontados = lista);
+            unawaited(
+              widget.persistencia?.salvarPaineisMontados(
+                    jsonEncode([for (final painel in lista) painel.toJson()]),
+                  ) ??
+                  Future<void>.value(),
+            );
+          },
           marca: brand,
           versao: model,
           ano: year,
@@ -1362,7 +1419,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                 ],
               ),
             ),
-            floatingActionButton: _botaoModoPainel(),
+            floatingActionButton: _botaoModoPainel(comBarraDeAbas: false),
           );
         }
         return Scaffold(
@@ -1982,6 +2039,21 @@ class SeloStatus extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Recorte do botão do Modo Painel que termina na borda de cima da barra de abas.
+class _AteABarraDeAbas extends CustomClipper<Rect> {
+  const _AteABarraDeAbas(this.abaixo);
+
+  /// Quanto o recorte passa da base do botão.
+  final double abaixo;
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(-40, -40, size.width + 40, size.height + abaixo);
+
+  @override
+  bool shouldReclip(_AteABarraDeAbas oldClipper) => oldClipper.abaixo != abaixo;
 }
 
 /// Arrasto horizontal entre abas que não disputa gestos com o gráfico.

@@ -67,7 +67,7 @@ class DashboardController extends ChangeNotifier {
   };
   final DateTime liveOrigin = DateTime.now().toUtc();
   List<DashboardCardConfig> _common = [...commonDashboardDefaults];
-  List<DashboardCardConfig> _expert = [];
+  List<DashboardCardConfig> _expert = [...expertDashboardDefaults];
   final Map<String, DashboardReading> _readings = {};
   final Map<String, ({FrameCan frame, bool simulation})> _pendingFrames = {};
   final Map<String, List<({DateTime at, double value})>> _history = {};
@@ -140,11 +140,13 @@ class DashboardController extends ChangeNotifier {
           }
 
           _common = restore('common');
-          _expert = restore('expert');
+          _expert = config['expert'] == null
+              ? [...expertDashboardDefaults]
+              : restore('expert');
         } catch (_) {
           mode = DashboardMode.common;
           _common = [...commonDashboardDefaults];
-          _expert = [];
+          _expert = [...expertDashboardDefaults];
           saveError =
               'A configuração anterior era inválida; o painel padrão foi restaurado.';
         }
@@ -292,7 +294,7 @@ class DashboardController extends ChangeNotifier {
     if (mode == DashboardMode.common) {
       _common = [...commonDashboardDefaults];
     } else {
-      _expert = [];
+      _expert = [...expertDashboardDefaults];
     }
     _pruneHistory();
     _changed();

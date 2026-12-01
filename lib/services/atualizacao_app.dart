@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.0.7';
+const versaoApp = '1.0.8';
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -15,6 +15,17 @@ const linkVersaoWeb = 'https://ederarthur.github.io/CARNalyzer/';
 
 /// Ative quando a versão web estiver publicada.
 const versaoWebPublicada = false;
+
+/*
+Página que já começa a baixar o APK e mostra os detalhes da última versão.
+Vai junto com a versão web, então só vale quando ela estiver publicada.
+*/
+const linkPaginaDownload = '${linkVersaoWeb}baixar/';
+
+/// Endereço do QR code de download.
+const linkQrDownload = versaoWebPublicada
+    ? linkPaginaDownload
+    : linkDownloadApp;
 
 class VersaoPublicada {
   final String versao;

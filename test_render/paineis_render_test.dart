@@ -11,10 +11,41 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Renderiza todos os estilos do Modo Painel em PNG e lista textos fora do
-/// lugar. Não faz parte da suíte normal. Para rodar, na pasta repo:
-///   flutter test test_render/paineis_render_test.dart
-/// As imagens e o relatório ficam em build/render_paineis.
+/*
+Renderiza todos os estilos do Modo Painel em PNG e lista textos fora do
+lugar. Não faz parte da suíte normal. Para rodar, na pasta repo:
+  flutter test test_render/paineis_render_test.dart
+As imagens e o relatório ficam em build/render_paineis.
+*/
+
+/// Painéis montados com peças de estilos diferentes.
+const _montados = [
+  PainelMontado(
+    nome: 'Precisão com giro amarelo',
+    base: EstiloPainel.precisao,
+    pecas: [null, null, PecaPainel(EstiloPainel.giroCentral, 3)],
+  ),
+  PainelMontado(
+    nome: 'Giro com marfim',
+    base: EstiloPainel.giroCentral,
+    pecas: [
+      PecaPainel(EstiloPainel.esportivo, 2, sinal: SinalPainel.combustivel),
+      null,
+      null,
+      PecaPainel(EstiloPainel.precisao, 2),
+    ],
+  ),
+  PainelMontado(
+    nome: 'Pista misturada',
+    base: EstiloPainel.linhaPerformance,
+    pecas: [
+      null,
+      PecaPainel(EstiloPainel.esportivo, 1),
+      PecaPainel(EstiloPainel.oitenta, 0),
+      PecaPainel(EstiloPainel.muscle, 0, sinal: SinalPainel.temperatura),
+    ],
+  ),
+];
 
 const _tamanhos = {
   'paisagem': Size(873, 393),
@@ -191,6 +222,8 @@ void main() {
   });
 
   final casos = <(String, EscolhaPainel, String?)>[
+    for (var i = 0; i < _montados.length; i++)
+      ('montado-$i', EscolhaPainel.montado(i), null),
     for (final perfil in PerfilPainelVeiculo.values)
       ('veiculo-${perfil.name}', const EscolhaPainel.automatico(), perfil.name),
     for (final estilo in EstiloPainel.values)
@@ -219,6 +252,7 @@ void main() {
               marca: marca,
               versao: 'Impetus',
               ano: '2026',
+              paineisMontados: _montados,
               onEscolhaChanged: (_) {},
             ),
           ),

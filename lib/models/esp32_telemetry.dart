@@ -96,8 +96,10 @@ class Esp32Telemetry {
   }
 
   factory Esp32Telemetry.fromJson(Map<String, dynamic> json) {
-    // Campos opcionais: aceita a unidade do painel ou a unidade que a rede
-    // do carro costuma usar, e converte.
+    /*
+    Campos opcionais: aceita a unidade do painel ou a unidade que a rede
+    do carro costuma usar, e converte.
+    */
     double? opcional(String key) {
       final value = json[key];
       return value is num && value.isFinite ? value.toDouble() : null;

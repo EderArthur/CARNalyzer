@@ -21,6 +21,10 @@ void main() {
             File('assets/dbc/vehicle.catalog.json').readAsStringSync(),
       );
       controller.setMode(DashboardMode.expert);
+      // Começa sem os cartões padrão do Expert.
+      for (final c in [...controller.cards]) {
+        controller.removeCard(c.id);
+      }
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

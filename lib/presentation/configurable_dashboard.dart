@@ -89,7 +89,7 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
                       content: Text(
                         controller.mode == DashboardMode.common
                             ? 'Os cinco indicadores padrão serão restaurados.'
-                            : 'Os cartões do modo expert serão removidos.',
+                            : 'Os cartões padrão do modo Expert serão restaurados.',
                       ),
                       actions: [
                         TextButton(

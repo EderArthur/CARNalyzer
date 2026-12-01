@@ -44,8 +44,10 @@ class ConteudoPagina extends StatelessWidget {
         return ValueListenableBuilder<bool>(
           valueListenable: ZonaGestosProprios.pincaAtiva,
           builder: (context, pinca, _) => SingleChildScrollView(
-            // Com dois dedos no gráfico, a página para de rolar e a pinça
-            // fica com o gráfico.
+            /*
+            Com dois dedos no gráfico, a página para de rolar e a pinça
+            fica com o gráfico.
+            */
             physics: pinca ? const NeverScrollableScrollPhysics() : null,
             padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
             child: Center(
@@ -61,9 +63,11 @@ class ConteudoPagina extends StatelessWidget {
   }
 }
 
-/// Área com gestos próprios, como o gráfico. O arrasto lateral entre abas
-/// ignora toques que começam aqui e, com dois dedos dentro dela, a rolagem da
-/// página trava para a pinça funcionar.
+/*
+Área com gestos próprios, como o gráfico. O arrasto lateral entre abas
+ignora toques que começam aqui e, com dois dedos dentro dela, a rolagem da
+página trava para a pinça funcionar.
+*/
 class ZonaGestosProprios extends StatelessWidget {
   final Widget child;
 

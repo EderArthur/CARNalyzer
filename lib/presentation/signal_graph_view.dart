@@ -327,6 +327,13 @@ class _SignalGraphViewState extends State<SignalGraphView> {
         _end = _fullEnd;
       }
       final start = _start!, end = _end!;
+      /*
+      Só dá para deslocar quando há parte do tempo fora da tela. Com tudo
+      visível, as setas e o Mover ficam desligados e indicam o zoom.
+      */
+      final folga = (_fullEnd - _fullStart) * .001;
+      final temAntes = start > _fullStart + folga;
+      final temDepois = end < _fullEnd - folga;
       final cursor = _isLive && _liveCursorOffset != null
           ? (end - _liveCursorOffset!).clamp(start, end)
           : (_cursor ?? end).clamp(start, end);
@@ -544,21 +551,29 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                 icon: const Icon(Icons.zoom_out),
               ),
               IconButton(
-                tooltip: 'Deslocar para a esquerda',
-                onPressed: () => _window(
-                  start - (end - start) / 4,
-                  end - (end - start) / 4,
-                  pausar: true,
-                ),
+                tooltip: temAntes
+                    ? 'Deslocar para a esquerda'
+                    : 'Dê zoom para poder deslocar',
+                onPressed: !temAntes
+                    ? null
+                    : () => _window(
+                        start - (end - start) / 4,
+                        end - (end - start) / 4,
+                        pausar: true,
+                      ),
                 icon: const Icon(Icons.chevron_left),
               ),
               IconButton(
-                tooltip: 'Deslocar para a direita',
-                onPressed: () => _window(
-                  start + (end - start) / 4,
-                  end + (end - start) / 4,
-                  pausar: true,
-                ),
+                tooltip: temDepois
+                    ? 'Deslocar para a direita'
+                    : 'Dê zoom para poder deslocar',
+                onPressed: !temDepois
+                    ? null
+                    : () => _window(
+                        start + (end - start) / 4,
+                        end + (end - start) / 4,
+                        pausar: true,
+                      ),
                 icon: const Icon(Icons.chevron_right),
               ),
               IconButton(
@@ -568,8 +583,11 @@ class _SignalGraphViewState extends State<SignalGraphView> {
               ),
               FilterChip(
                 label: const Text('Mover'),
-                selected: _pan,
-                onSelected: (value) => setState(() => _pan = value),
+                tooltip: 'Arrastar o gráfico desloca o tempo em vez de medir',
+                selected: _pan && (temAntes || temDepois),
+                onSelected: !temAntes && !temDepois
+                    ? null
+                    : (value) => setState(() => _pan = value),
               ),
               FilterChip(
                 label: const Text('Auto Y'),
@@ -644,8 +662,10 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                   _cursor = value;
                 }
               });
-              // Roda do mouse em cima do gráfico aproxima ou afasta em vez de
-              // rolar a página.
+              /*
+              Roda do mouse em cima do gráfico aproxima ou afasta em vez de
+              rolar a página.
+              */
               void zoomPelaRoda(PointerSignalEvent event) {
                 if (event is! PointerScrollEvent) return;
                 GestureBinding.instance.pointerSignalResolver.register(event, (
@@ -765,7 +785,7 @@ class _SignalGraphViewState extends State<SignalGraphView> {
               ),
             ),
           Text(
-            'Cursor: ${cursor.toStringAsFixed(3)} s • ${_pan ? 'arraste para deslocar' : 'toque/arraste para medir'} • pinça para zoom',
+            'Cursor: ${cursor.toStringAsFixed(3)} s • ${_pan && (temAntes || temDepois) ? 'arraste para deslocar' : 'toque/arraste para medir'} • pinça para zoom',
             style: const TextStyle(fontSize: 11),
           ),
           Slider(

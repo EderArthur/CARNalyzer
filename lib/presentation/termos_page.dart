@@ -165,8 +165,10 @@ class CartaoTermos extends StatelessWidget {
 
 enum RespostaTermos { leu, naoLeu, recusou }
 
-/// Pedido de aceite mostrado na primeira abertura e sempre que os termos
-/// mudarem de data.
+/*
+Pedido de aceite mostrado na primeira abertura e sempre que os termos
+mudarem de data.
+*/
 Future<RespostaTermos> mostrarAceiteTermos(BuildContext context) async {
   final resposta = await showDialog<RespostaTermos>(
     context: context,
@@ -244,7 +246,7 @@ class _DialogoAceiteTermos extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => responder(RespostaTermos.naoLeu),
-            child: const Text('Não li, mas concordo.'),
+            child: const Text('Não li, mas concordo'),
           ),
           FilledButton(
             onPressed: () => responder(RespostaTermos.leu),

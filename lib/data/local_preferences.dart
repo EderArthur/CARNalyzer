@@ -25,6 +25,7 @@ class PersistenciaLocal {
   static const _devModeKey = 'carnalyzer.devmode';
   static const _estiloPainelKey = 'carnalyzer.painel.estilo';
   static const _termosKey = 'carnalyzer.termos.aceitos';
+  static const _montadosKey = 'carnalyzer.painel.montados';
 
   final SharedPreferences _preferences;
   Future<void> _saveQueue = Future<void>.value();
@@ -93,6 +94,14 @@ class PersistenciaLocal {
     () => nome == null
         ? _preferences.remove(_estiloPainelKey)
         : _preferences.setString(_estiloPainelKey, nome),
+  );
+
+  /// Painéis montados no Modo Painel, em JSON.
+  String? get paineisMontados => _preferences.getString(_montadosKey);
+
+  Future<void> salvarPaineisMontados(String json) => _enqueueSave(
+    'painéis montados',
+    () => _preferences.setString(_montadosKey, json),
   );
 
   /// Data da versão dos termos de uso que a pessoa aceitou por último.

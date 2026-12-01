@@ -31,6 +31,10 @@ void main() {
       );
       await controller.initialize(load: catalog);
       controller.setMode(DashboardMode.expert);
+      // Começa sem os cartões padrão do Expert.
+      for (final c in [...controller.cards]) {
+        controller.removeCard(c.id);
+      }
       controller.putCard(card('value'));
       controller.putCard(card('gauge', display: DashboardDisplay.gauge));
       controller.moveCard('gauge', -1);
@@ -46,7 +50,10 @@ void main() {
       restored.setMode(DashboardMode.expert);
       expect(restored.cards.single.id, 'gauge');
       restored.restoreDefaults();
-      expect(restored.cards, isEmpty);
+      expect(
+        restored.cards.map((card) => card.id),
+        expertDashboardDefaults.map((card) => card.id),
+      );
       controller.dispose();
       restored.dispose();
     },
@@ -58,6 +65,10 @@ void main() {
       final controller = DashboardController();
       await controller.initialize(load: catalog);
       controller.setMode(DashboardMode.expert);
+      // Começa sem os cartões padrão do Expert.
+      for (final c in [...controller.cards]) {
+        controller.removeCard(c.id);
+      }
       controller.putCard(card('value'));
       final at = DateTime.now().toUtc();
       controller.ingestFrame(
@@ -101,6 +112,10 @@ void main() {
       final controller = DashboardController();
       await controller.initialize(load: catalog);
       controller.setMode(DashboardMode.expert);
+      // Começa sem os cartões padrão do Expert.
+      for (final c in [...controller.cards]) {
+        controller.removeCard(c.id);
+      }
       controller.putCard(card('value'));
       controller.ingestTelemetry(
         const Esp32Telemetry(
@@ -145,6 +160,10 @@ void main() {
       expect(controller.cards, hasLength(5));
       expect(controller.saveError, isNotNull);
       controller.setMode(DashboardMode.expert);
+      // Começa sem os cartões padrão do Expert.
+      for (final c in [...controller.cards]) {
+        controller.removeCard(c.id);
+      }
       for (var i = 0; i < 12; i++) {
         controller.putCard(card('$i'));
       }

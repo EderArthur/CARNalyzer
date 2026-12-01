@@ -168,9 +168,11 @@ class FakeBleClient extends Esp32BleClient {
   }
 }
 
-/// Janela alta o bastante para o botão flutuante do Modo Painel não ficar em
-/// cima do INICIAR, e animações desligadas para o texto rolante da faixa de
-/// status não impedir o pumpAndSettle.
+/*
+Janela alta o bastante para o botão flutuante do Modo Painel não ficar em
+cima do INICIAR, e animações desligadas para o texto rolante da faixa de
+status não impedir o pumpAndSettle.
+*/
 void _prepararTela(
   WidgetTester tester, {
   Size tamanho = const Size(800, 1200),

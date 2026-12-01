@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Antes de começar'), findsOneWidget);
     expect(find.text('Li e concordo'), findsOneWidget);
 
-    await tester.tap(find.text('Não li, mas concordo.'));
+    await tester.tap(find.text('Não li, mas concordo'));
     await tester.pumpAndSettle();
     expect(resposta, RespostaTermos.naoLeu);
     expect(find.text('Antes de começar'), findsNothing);

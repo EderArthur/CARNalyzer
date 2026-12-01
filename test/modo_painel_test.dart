@@ -223,4 +223,35 @@ void main() {
     expect(find.byType(PainelCustomizado), findsNothing);
     expect(find.text('VELOCIDADE'), findsOneWidget);
   });
+
+  testWidgets('fora do modo Entusiasta a galeria só tem Automático e Padrão', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ModoDirecao(
+          telemetry: leitura,
+          statusText: 'SIMULAÇÃO',
+          statusColor: Colors.orange,
+          onSair: () {},
+          onEscolhaChanged: (_) {},
+          modoEntusiasta: false,
+        ),
+      ),
+    );
+    await tester.flingFrom(const Offset(640, 10), const Offset(0, 300), 1500);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.palette_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Automático'), findsWidgets);
+    expect(find.text('Padrão'), findsOneWidget);
+    expect(find.text('Criar painel'), findsNothing);
+    expect(find.text(EstiloPainel.giroCentral.rotulo), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

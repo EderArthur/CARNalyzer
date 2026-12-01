@@ -57,11 +57,15 @@ class _Posicao {
     this.x,
     this.y,
     this.largura,
-    this.altura,
-  );
+    this.altura, {
+    this.origem,
+  });
   final _Sinal sinal;
   final _Formato formato;
   final double x, y, largura, altura;
+
+  /// Estilo de onde a peça veio, quando ela foi trocada no montador.
+  final EstiloPainel? origem;
 }
 
 // INICIO COMPOSICOES
@@ -587,6 +591,301 @@ enum EstiloPainel {
   final bool espelhado;
 }
 
+/// Informação que uma peça do painel mostra.
+enum SinalPainel {
+  velocidade('Velocidade', _Sinal.speed),
+  giro('Giro do motor', _Sinal.rpm),
+  temperatura('Temperatura', _Sinal.temp),
+  combustivel('Combustível', _Sinal.fuel),
+  bateria('Bateria', _Sinal.battery),
+  oleo('Pressão do óleo', _Sinal.oil),
+  turbo('Pressão do turbo', _Sinal.boost),
+  marcha('Marcha', _Sinal.gear),
+  historico('Histórico de velocidade', _Sinal.history);
+
+  const SinalPainel(this.rotulo, this._interno);
+  final String rotulo;
+  final _Sinal _interno;
+
+  static SinalPainel _de(_Sinal sinal) =>
+      values.firstWhere((s) => s._interno == sinal);
+}
+
+const _nomesFormato = {
+  _Formato.small: 'Mostrador pequeno',
+  _Formato.sun: 'Mostrador amarelo',
+  _Formato.needle: 'Mostrador de ponteiro',
+  _Formato.ramp: 'Barra em rampa',
+  _Formato.blade: 'Bloco digital',
+  _Formato.gear: 'Quadro de marcha',
+  _Formato.iron: 'Barra fina',
+  _Formato.ivory: 'Mostrador marfim',
+  _Formato.led: 'Barra de LED',
+  _Formato.plain: 'Número digital',
+  _Formato.arc: 'Arco digital',
+  _Formato.history: 'Gráfico de histórico',
+  _Formato.seven: 'Display de sete segmentos',
+  _Formato.ring: 'Anel digital',
+  _Formato.orbital: 'Arcos concêntricos',
+  _Formato.cobalt: 'Mostrador azul',
+};
+
+/*
+Peça tirada de um estilo: o instrumento nº [indice] da composição de
+[origem]. Mantém o formato, a face e as cores do estilo de origem.
+*/
+class PecaPainel {
+  const PecaPainel(this.origem, this.indice, {this.sinal});
+
+  final EstiloPainel origem;
+  final int indice;
+
+  /// Sinal escolhido para a peça. Nulo mantém o sinal original.
+  final SinalPainel? sinal;
+
+  _Posicao? get _posicao {
+    final lista = _composicoes[origem];
+    if (lista == null || indice < 0 || indice >= lista.length) return null;
+    return lista[indice];
+  }
+
+  bool get valida =>
+      _posicao != null && (sinal == null || sinaisCompativeis.contains(sinal));
+
+  SinalPainel get sinalOriginal => SinalPainel._de(_posicao!.sinal);
+  SinalPainel get sinalAtual => sinal ?? sinalOriginal;
+
+  /// Nome do tipo de peça, como "Mostrador amarelo".
+  String get nome => _nomesFormato[_posicao!.formato]!;
+
+  /// Sinais que o formato da peça consegue mostrar.
+  List<SinalPainel> get sinaisCompativeis => switch (_posicao?.formato) {
+    null => const [],
+    _Formato.gear => const [SinalPainel.marcha],
+    _Formato.history => const [SinalPainel.historico],
+    _ => const [
+      SinalPainel.velocidade,
+      SinalPainel.giro,
+      SinalPainel.temperatura,
+      SinalPainel.combustivel,
+      SinalPainel.bateria,
+      SinalPainel.oleo,
+      SinalPainel.turbo,
+    ],
+  };
+
+  PecaPainel comSinal(SinalPainel? novo) =>
+      PecaPainel(origem, indice, sinal: novo == sinalOriginal ? null : novo);
+
+  /// Todas as peças de todos os estilos que têm composição.
+  static List<PecaPainel> catalogo() => [
+    for (final MapEntry(key: estilo, value: lista) in _composicoes.entries)
+      for (var i = 0; i < lista.length; i++) PecaPainel(estilo, i),
+  ];
+
+  Map<String, Object?> toJson() => {
+    'origem': origem.name,
+    'indice': indice,
+    if (sinal != null) 'sinal': sinal!.name,
+  };
+
+  static PecaPainel? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final origem = EstiloPainel.values.asNameMap()[json['origem']];
+    final indice = json['indice'];
+    if (origem == null || indice is! int) return null;
+    final peca = PecaPainel(
+      origem,
+      indice,
+      sinal: SinalPainel.values.asNameMap()[json['sinal']],
+    );
+    return peca.valida ? peca : null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PecaPainel &&
+      other.origem == origem &&
+      other.indice == indice &&
+      other.sinal == sinal;
+
+  @override
+  int get hashCode => Object.hash(origem, indice, sinal);
+}
+
+/*
+Painel montado: usa as posições e o acabamento da [base] e troca as peças
+dos espaços escolhidos. Espaço sem peça escolhida mantém a original.
+*/
+class PainelMontado {
+  const PainelMontado({
+    required this.nome,
+    required this.base,
+    this.pecas = const [],
+  });
+
+  final String nome;
+  final EstiloPainel base;
+  final List<PecaPainel?> pecas;
+
+  /// Estilos que podem servir de base (os que têm composição).
+  static List<EstiloPainel> get basesDisponiveis => [
+    for (final estilo in EstiloPainel.values)
+      if (_composicoes.containsKey(estilo)) estilo,
+  ];
+
+  int get quantidadeEspacos => _composicoes[base]?.length ?? 0;
+
+  /// Peça que ocupa o espaço [i]: a escolhida ou a original da base.
+  PecaPainel pecaDoEspaco(int i) =>
+      (i < pecas.length ? pecas[i] : null) ?? PecaPainel(base, i);
+
+  PainelMontado comPeca(int i, PecaPainel? peca) {
+    final lista = List<PecaPainel?>.generate(
+      quantidadeEspacos,
+      (k) => k < pecas.length ? pecas[k] : null,
+    );
+    lista[i] = peca == PecaPainel(base, i) ? null : peca;
+    return PainelMontado(nome: nome, base: base, pecas: lista);
+  }
+
+  /// Trocar a base recomeça as peças, porque os espaços mudam.
+  PainelMontado comBase(EstiloPainel nova) =>
+      PainelMontado(nome: nome, base: nova);
+
+  PainelMontado comNome(String novo) =>
+      PainelMontado(nome: novo, base: base, pecas: pecas);
+
+  List<_Posicao> get _posicoes {
+    final lista = _composicoes[base] ?? const <_Posicao>[];
+    return [
+      for (var i = 0; i < lista.length; i++)
+        if (i < pecas.length &&
+            pecas[i] != null &&
+            pecas[i]!.valida &&
+            pecas[i]!._posicao != null)
+          _Posicao(
+            pecas[i]!.sinalAtual._interno,
+            pecas[i]!._posicao!.formato,
+            lista[i].x,
+            lista[i].y,
+            lista[i].largura,
+            lista[i].altura,
+            origem: pecas[i]!.origem,
+          )
+        else
+          lista[i],
+    ];
+  }
+
+  Map<String, Object?> toJson() => {
+    'nome': nome,
+    'base': base.name,
+    'pecas': [for (final peca in pecas) peca?.toJson()],
+  };
+
+  static PainelMontado? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final base = EstiloPainel.values.asNameMap()[json['base']];
+    if (base == null || !_composicoes.containsKey(base)) return null;
+    final nome = json['nome'];
+    final pecas = json['pecas'];
+    return PainelMontado(
+      nome: nome is String && nome.trim().isNotEmpty ? nome : 'Meu painel',
+      base: base,
+      pecas: [
+        if (pecas is List)
+          for (final peca in pecas.take(_composicoes[base]!.length))
+            PecaPainel.fromJson(peca),
+      ],
+    );
+  }
+}
+
+/*
+Prévia de uma peça sozinha, com as cores do estilo de onde ela veio. Usada
+no catálogo do montador.
+*/
+class PreviaPeca extends StatelessWidget {
+  const PreviaPeca({super.key, required this.peca, required this.leitura});
+
+  final PecaPainel peca;
+  final LeituraPainel leitura;
+
+  @override
+  Widget build(BuildContext context) {
+    final original = peca._posicao;
+    if (original == null) return const SizedBox.shrink();
+    final pos = _Posicao(
+      peca.sinalAtual._interno,
+      original.formato,
+      0,
+      0,
+      100,
+      100,
+    );
+    final paleta = _Paleta.doEstilo(peca.origem);
+    final composicao = _ComposicaoInstrumentos(
+      posicoes: const [],
+      estilo: peca.origem,
+      paleta: paleta,
+      historico: const [],
+      marcha: leitura.marcha,
+      dados: _dadosDaLeitura(leitura),
+    );
+    return ColoredBox(
+      color: paleta.fundo,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            composicao._instrumento(pos),
+            if (pos.formato == _Formato.arc) composicao._leituraArco(pos),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Medidas usadas pela prévia de peça, nas mesmas escalas do painel.
+Map<_Sinal, _Medida> _dadosDaLeitura(LeituraPainel leitura) => {
+  _Sinal.speed: _Medida('VELOCIDADE', 'km/h', leitura.velocidade, 0, 200),
+  _Sinal.rpm: _Medida(
+    'GIRO DO MOTOR',
+    'rpm',
+    leitura.rpm,
+    0,
+    8000,
+    alerta: 6500,
+  ),
+  _Sinal.temp: _Medida(
+    'TEMPERATURA',
+    '°C',
+    leitura.temperatura,
+    40,
+    120,
+    alerta: 105,
+  ),
+  _Sinal.fuel: _Medida(
+    'COMBUSTÍVEL',
+    '%',
+    leitura.combustivelPercentual,
+    0,
+    100,
+  ),
+  _Sinal.battery: _Medida('BATERIA', 'V', leitura.bateria, 10, 16),
+  _Sinal.oil: _Medida('PRESSÃO DO ÓLEO', 'bar', leitura.pressaoOleoBar, 0, 8),
+  _Sinal.boost: _Medida(
+    'PRESSÃO DO TURBO',
+    'bar',
+    leitura.pressaoTurboBar,
+    0,
+    1.5,
+  ),
+};
+
 /// Valores ausentes permanecem nulos e aparecem como traço no painel.
 class LeituraPainel {
   const LeituraPainel({
@@ -691,6 +990,8 @@ class PainelCustomizado extends StatelessWidget {
     this.rpmMaximo = 8000,
     this.faixaVermelha = 6500,
     this.historicoVelocidade = const [],
+    this.montagem,
+    this.destaqueEspaco,
   }) : assert(velocidadeMaxima > 0),
        assert(rpmMaximo > 0),
        assert(faixaVermelha > 0 && faixaVermelha < rpmMaximo);
@@ -702,12 +1003,19 @@ class PainelCustomizado extends StatelessWidget {
   final double faixaVermelha;
   final List<double?> historicoVelocidade;
 
+  /// Painel montado. Quando vem, a base e as peças dele substituem o estilo.
+  final PainelMontado? montagem;
+
+  /// Espaço com contorno de destaque, para o montador mostrar o que é editado.
+  final int? destaqueEspaco;
+
   /// Cor de fundo do estilo, para a tela em volta do painel combinar com ele.
   static Color corDeFundo(EstiloPainel estilo) =>
       _Paleta.doEstilo(estilo).fundo;
 
   @override
   Widget build(BuildContext context) {
+    final estilo = montagem?.base ?? this.estilo;
     final velocidade = _Medida(
       'VELOCIDADE',
       'km/h',
@@ -985,7 +1293,7 @@ class PainelCustomizado extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      estilo.rotulo,
+                      montagem?.nome ?? estilo.rotulo,
                       style: TextStyle(
                         color: paleta.texto,
                         fontSize: 18,
@@ -995,9 +1303,11 @@ class PainelCustomizado extends StatelessWidget {
                     const SizedBox(height: 12),
                     _LuzesPainel(estados: leitura.indicadores, paleta: paleta),
                     const SizedBox(height: 10),
-                    if (_composicoes[estilo] case final composicao?)
+                    if ((montagem?._posicoes ?? _composicoes[estilo])
+                        case final composicao?)
                       _ComposicaoInstrumentos(
                         posicoes: composicao,
+                        destaque: destaqueEspaco,
                         paleta: paleta,
                         estilo: estilo,
                         marcha: leitura.marcha,
@@ -1168,7 +1478,9 @@ class _ComposicaoInstrumentos extends StatelessWidget {
     required this.paleta,
     required this.historico,
     this.marcha,
+    this.destaque,
   });
+  final int? destaque;
   final List<_Posicao> posicoes;
   final Map<_Sinal, _Medida> dados;
   final EstiloPainel estilo;
@@ -1197,7 +1509,7 @@ class _ComposicaoInstrumentos extends StatelessWidget {
                 top: altura * pos.y / 100,
                 width: largura * pos.largura / 100,
                 height: altura * pos.altura / 100,
-                child: _instrumento(pos),
+                child: _daOrigem(pos)._instrumento(pos),
               ),
             // Leituras dos arcos por cima dos outros instrumentos, como na prévia.
             for (final pos in posicoes)
@@ -1207,8 +1519,23 @@ class _ComposicaoInstrumentos extends StatelessWidget {
                   top: altura * pos.y / 100,
                   width: largura * pos.largura / 100,
                   height: altura * pos.altura / 100,
-                  child: IgnorePointer(child: _leituraArco(pos)),
+                  child: IgnorePointer(child: _daOrigem(pos)._leituraArco(pos)),
                 ),
+            if (destaque case final i? when i >= 0 && i < posicoes.length)
+              Positioned(
+                left: largura * posicoes[i].x / 100,
+                top: altura * posicoes[i].y / 100,
+                width: largura * posicoes[i].largura / 100,
+                height: altura * posicoes[i].altura / 100,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: paleta.destaque, width: 2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       );
@@ -1360,9 +1687,11 @@ class _ComposicaoInstrumentos extends StatelessWidget {
   Widget _bloco(Widget filho) =>
       FractionallySizedBox(heightFactor: .88, child: filho);
 
-  /// Entre os mostradores redondos, o maior fica por cima do menor. Os
-  /// mostradores trocam de lugar só entre si; barras, arcos e blocos
-  /// continuam na ordem do layout.
+  /*
+  Entre os mostradores redondos, o maior fica por cima do menor. Os
+  mostradores trocam de lugar só entre si; barras, arcos e blocos
+  continuam na ordem do layout.
+  */
   static List<_Posicao> _emCamadas(List<_Posicao> posicoes) {
     const mostradores = {
       _Formato.needle,
@@ -1386,6 +1715,20 @@ class _ComposicaoInstrumentos extends StatelessWidget {
     return resultado;
   }
 
+  /// Peça trocada no montador é desenhada com as cores e o estilo de origem.
+  _ComposicaoInstrumentos _daOrigem(_Posicao pos) {
+    final origem = pos.origem;
+    if (origem == null || origem == estilo) return this;
+    return _ComposicaoInstrumentos(
+      posicoes: const [],
+      dados: dados,
+      estilo: origem,
+      paleta: _Paleta.doEstilo(origem),
+      historico: historico,
+      marcha: marcha,
+    );
+  }
+
   Widget _leituraArco(_Posicao pos) {
     final dado = dados[pos.sinal]!;
     final texto = _texto(
@@ -1394,8 +1737,10 @@ class _ComposicaoInstrumentos extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, caixa) {
-        // Mesma regra da prévia: leitura ancorada embaixo, com folga de 5%
-        // da largura, e número com altura min(21% da largura, 41% da altura).
+        /*
+        Mesma regra da prévia: leitura ancorada embaixo, com folga de 5%
+        da largura, e número com altura min(21% da largura, 41% da altura).
+        */
         final largura = caixa.maxWidth, altura = caixa.maxHeight;
         final numero = math.min(.21 * largura, .41 * altura);
         final bloco = math.min(numero * 79 / 64, altura);
@@ -2114,9 +2459,11 @@ class _Medidor extends StatelessWidget {
               painter: _Circulo(dado, paleta, analogico, secundario, face),
               child: LayoutBuilder(
                 builder: (context, caixa) {
-                  // Nas composições o número acompanha o tamanho do
-                  // mostrador, como na prévia: 19% nos pequenos e 18% nos
-                  // demais, com a unidade entre 8 e 13 px.
+                  /*
+                  Nas composições o número acompanha o tamanho do
+                  mostrador, como na prévia: 19% nos pequenos e 18% nos
+                  demais, com a unidade entre 8 e 13 px.
+                  */
                   final d = caixa.maxWidth;
                   final naComposicao = formato != null;
                   final fonteValor = !analogico

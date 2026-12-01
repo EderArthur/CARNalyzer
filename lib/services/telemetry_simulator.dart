@@ -16,8 +16,10 @@ class TelemetrySimulator {
   double _odometer = 14285;
   double _percorridoKm = 0;
 
-  /// Mesmos números da prévia dos painéis: consumo médio fixo, tanque de 48 L
-  /// começando em 68%.
+  /*
+  Mesmos números da prévia dos painéis: consumo médio fixo, tanque de 48 L
+  começando em 68%.
+  */
   static const double _consumoKmL = 11.8;
   static const double _tanqueL = 48;
   static const double _combustivelInicial = 68;

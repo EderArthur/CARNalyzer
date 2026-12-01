@@ -16,6 +16,16 @@ class ModoDirecao extends StatefulWidget {
   /// Veículo da tela Veículo: nome do carro, versão e ano.
   final String? marca, versao, ano;
 
+  /// Painéis montados pela pessoa (até 3).
+  final List<PainelMontado> paineisMontados;
+  final ValueChanged<List<PainelMontado>>? onPaineisMontadosChanged;
+
+  /*
+  Os 27 estilos, o montador e os painéis próprios só aparecem no modo
+  Entusiasta Automotivo. Fora dele a galeria fica com Automático e Padrão.
+  */
+  final bool modoEntusiasta;
+
   const ModoDirecao({
     super.key,
     required this.telemetry,
@@ -27,6 +37,9 @@ class ModoDirecao extends StatefulWidget {
     this.marca,
     this.versao,
     this.ano,
+    this.paineisMontados = const [],
+    this.onPaineisMontadosChanged,
+    this.modoEntusiasta = true,
   });
 
   @override
@@ -47,8 +60,10 @@ const _luzesDoPainel = {
   'checkEngine': IndicadorPainel.injecao,
 };
 
-/// Traduz a telemetria recebida para as leituras do painel. Sinal que a fonte
-/// não mandou fica nulo, e o painel trata como ausente.
+/*
+Traduz a telemetria recebida para as leituras do painel. Sinal que a fonte
+não mandou fica nulo, e o painel trata como ausente.
+*/
 LeituraPainel leituraDoPainel(Esp32Telemetry? d) {
   if (d == null) return const LeituraPainel();
   double? valor(String sinal, double? atual) =>
@@ -76,19 +91,42 @@ LeituraPainel leituraDoPainel(Esp32Telemetry? d) {
   );
 }
 
-/// Escolha do Modo Painel. Salva como 'auto', 'padrao' ou o nome do estilo.
+/*
+Escolha do Modo Painel. Fica salva como 'auto', 'padrao', o nome do
+estilo ou 'meu:N' para o painel montado nº N.
+*/
 class EscolhaPainel {
-  const EscolhaPainel.automatico() : automatico = true, estilo = null;
-  const EscolhaPainel.padrao() : automatico = false, estilo = null;
-  const EscolhaPainel.estilo(EstiloPainel this.estilo) : automatico = false;
+  const EscolhaPainel.automatico()
+    : automatico = true,
+      estilo = null,
+      montado = null;
+  const EscolhaPainel.padrao()
+    : automatico = false,
+      estilo = null,
+      montado = null;
+  const EscolhaPainel.estilo(EstiloPainel this.estilo)
+    : automatico = false,
+      montado = null;
+  const EscolhaPainel.montado(int this.montado)
+    : automatico = false,
+      estilo = null;
 
   final bool automatico;
   final EstiloPainel? estilo;
+  final int? montado;
 
-  String get nomeSalvo => automatico ? 'auto' : estilo?.name ?? 'padrao';
+  String get nomeSalvo => automatico
+      ? 'auto'
+      : montado != null
+      ? 'meu:$montado'
+      : estilo?.name ?? 'padrao';
 
   static EscolhaPainel ler(String? salvo) {
     if (salvo == 'padrao') return const EscolhaPainel.padrao();
+    if (salvo != null && salvo.startsWith('meu:')) {
+      final indice = int.tryParse(salvo.substring(4));
+      if (indice != null && indice >= 0) return EscolhaPainel.montado(indice);
+    }
     final estilo = EstiloPainel.values.asNameMap()[salvo];
     return estilo == null
         ? const EscolhaPainel.automatico()
@@ -99,10 +137,17 @@ class EscolhaPainel {
   bool operator ==(Object other) =>
       other is EscolhaPainel &&
       other.automatico == automatico &&
-      other.estilo == estilo;
+      other.estilo == estilo &&
+      other.montado == montado;
 
   @override
-  int get hashCode => Object.hash(automatico, estilo);
+  int get hashCode => Object.hash(automatico, estilo, montado);
+}
+
+/// Pedido da galeria para criar (índice nulo) ou editar um painel montado.
+class _EditarPainel {
+  const _EditarPainel(this.indice);
+  final int? indice;
 }
 
 class _ModoDirecaoState extends State<ModoDirecao> {
@@ -135,7 +180,7 @@ class _ModoDirecaoState extends State<ModoDirecao> {
   }
 
   Future<void> _escolherEstilo() async {
-    final escolha = await showModalBottomSheet<EscolhaPainel>(
+    final resposta = await showModalBottomSheet<Object>(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF0C0E13),
@@ -144,9 +189,53 @@ class _ModoDirecaoState extends State<ModoDirecao> {
         perfil: PerfilPainelVeiculo.paraModelo(widget.marca),
         versao: widget.versao,
         ano: widget.ano,
+        paineisMontados: widget.paineisMontados,
+        modoEntusiasta: widget.modoEntusiasta,
       ),
     );
-    if (escolha != null) widget.onEscolhaChanged(escolha);
+    if (!mounted) return;
+    if (resposta is EscolhaPainel) widget.onEscolhaChanged(resposta);
+    if (resposta is _EditarPainel) await _abrirMontador(resposta.indice);
+  }
+
+  Future<void> _abrirMontador(int? indice) async {
+    final lista = widget.paineisMontados;
+    final editando = indice != null && indice < lista.length;
+    final inicial = editando
+        ? lista[indice]
+        : PainelMontado(
+            nome: 'Meu painel ${lista.length + 1}',
+            base: EstiloPainel.giroCentral,
+          );
+    final resultado = await Navigator.of(context).push<_ResultadoMontador>(
+      MaterialPageRoute(
+        builder: (_) => MontadorPainel(inicial: inicial, podeApagar: editando),
+      ),
+    );
+    if (resultado == null || !mounted) return;
+    final nova = [...lista];
+    if (resultado.apagar) {
+      if (!editando) return;
+      nova.removeAt(indice);
+      widget.onPaineisMontadosChanged?.call(nova);
+      final atual = widget.escolha.montado;
+      if (atual == indice) {
+        widget.onEscolhaChanged(const EscolhaPainel.automatico());
+      } else if (atual != null && atual > indice) {
+        widget.onEscolhaChanged(EscolhaPainel.montado(atual - 1));
+      }
+      return;
+    }
+    final painel = resultado.painel!;
+    if (editando) {
+      nova[indice] = painel;
+    } else {
+      nova.add(painel);
+    }
+    widget.onPaineisMontadosChanged?.call(nova);
+    widget.onEscolhaChanged(
+      EscolhaPainel.montado(editando ? indice : nova.length - 1),
+    );
   }
 
   Widget _painelVeiculo(PerfilPainelVeiculo perfil) => _AjusteTela(
@@ -156,6 +245,16 @@ class _ModoDirecaoState extends State<ModoDirecao> {
       leitura: leituraDoPainel(widget.telemetry),
       versao: widget.versao,
       ano: widget.ano,
+    ),
+  );
+
+  Widget _painelMontado(PainelMontado montado, int indice) => _AjusteTela(
+    key: ValueKey('montado-$indice-${montado.base.name}'),
+    child: PainelCustomizado(
+      estilo: montado.base,
+      montagem: montado,
+      historicoVelocidade: List.of(_historico),
+      leitura: leituraDoPainel(widget.telemetry),
     ),
   );
 
@@ -182,6 +281,11 @@ class _ModoDirecaoState extends State<ModoDirecao> {
     final tem = d != null;
     final perfil = widget.escolha.automatico
         ? PerfilPainelVeiculo.paraModelo(widget.marca)
+        : null;
+    final indiceMontado = widget.escolha.montado;
+    final montado =
+        indiceMontado != null && indiceMontado < widget.paineisMontados.length
+        ? widget.paineisMontados[indiceMontado]
         : null;
     final speed = d?.speedKmh ?? 0;
     final rpm = d?.rpm ?? 0;
@@ -245,11 +349,13 @@ class _ModoDirecaoState extends State<ModoDirecao> {
       onSair: widget.onSair,
       rotuloEstilo: widget.escolha.automatico
           ? 'Automático'
-          : widget.escolha.estilo?.rotulo ?? 'Padrão',
+          : montado?.nome ?? widget.escolha.estilo?.rotulo ?? 'Padrão',
       onEstilo: _escolherEstilo,
     );
     final area = perfil != null
         ? _painelVeiculo(perfil)
+        : montado != null
+        ? _painelMontado(montado, indiceMontado!)
         : widget.escolha.estilo != null
         ? _painelCustomizado(widget.escolha.estilo!)
         : LayoutBuilder(
@@ -297,6 +403,8 @@ class _ModoDirecaoState extends State<ModoDirecao> {
     final estiloManual = widget.escolha.estilo;
     final fundo = perfil != null
         ? PainelVeiculo.corDeFundo(perfil)
+        : montado != null
+        ? PainelCustomizado.corDeFundo(montado.base)
         : estiloManual != null
         ? PainelCustomizado.corDeFundo(estiloManual)
         : const Color(0xFF000000);
@@ -805,12 +913,16 @@ class _GaleriaEstilos extends StatelessWidget {
   final EscolhaPainel atual;
   final PerfilPainelVeiculo? perfil;
   final String? versao, ano;
+  final List<PainelMontado> paineisMontados;
+  final bool modoEntusiasta;
 
   const _GaleriaEstilos({
     required this.atual,
     required this.perfil,
     this.versao,
     this.ano,
+    this.paineisMontados = const [],
+    this.modoEntusiasta = true,
   });
 
   /// Mesmos valores de exemplo da prévia dos painéis.
@@ -850,7 +962,7 @@ class _GaleriaEstilos extends StatelessWidget {
   Widget build(BuildContext context) {
     final altura = MediaQuery.sizeOf(context).height * 0.85;
     final perfil = this.perfil;
-    final opcoes = <(EscolhaPainel, String, String, Widget, int?)>[
+    final opcoes = <(Object, String, String, Widget, int?, Object?)>[
       (
         const EscolhaPainel.automatico(),
         'Automático',
@@ -868,24 +980,53 @@ class _GaleriaEstilos extends StatelessWidget {
                 ),
               ),
         null,
+        null,
       ),
+      if (modoEntusiasta)
+        for (var i = 0; i < paineisMontados.length; i++)
+          (
+            EscolhaPainel.montado(i),
+            paineisMontados[i].nome,
+            'Meu painel, base ${paineisMontados[i].base.rotulo}',
+            _previa(
+              PainelCustomizado(
+                estilo: paineisMontados[i].base,
+                montagem: paineisMontados[i],
+                leitura: _exemplo,
+              ),
+            ),
+            null,
+            _EditarPainel(i),
+          ),
+      if (modoEntusiasta && paineisMontados.length < 3)
+        (
+          const _EditarPainel(null),
+          'Criar painel',
+          'Monte o seu com peças de outros painéis',
+          const _PreviaCriar(),
+          null,
+          null,
+        ),
       (
         const EscolhaPainel.padrao(),
         'Padrão',
         'Painel original do CARNalyzer',
         const _PreviaPadrao(),
         null,
+        null,
       ),
-      for (final estilo in EstiloPainel.values)
-        (
-          EscolhaPainel.estilo(estilo),
-          estilo.rotulo,
-          estilo.referencia != null
-              ? 'Inspirado em ${estilo.referencia}'
-              : 'Estilo genérico',
-          _previa(PainelCustomizado(estilo: estilo, leitura: _exemplo)),
-          estilo.destaque,
-        ),
+      if (modoEntusiasta)
+        for (final estilo in EstiloPainel.values)
+          (
+            EscolhaPainel.estilo(estilo),
+            estilo.rotulo,
+            estilo.referencia != null
+                ? 'Inspirado em ${estilo.referencia}'
+                : 'Estilo genérico',
+            _previa(PainelCustomizado(estilo: estilo, leitura: _exemplo)),
+            estilo.destaque,
+            null,
+          ),
     ];
     return SizedBox(
       height: altura,
@@ -913,7 +1054,7 @@ class _GaleriaEstilos extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
               child: Text(
-                'No automático, o painel segue o veículo escolhido na tela Veículo. Os estilos são próprios do CARNalyzer, alguns inspirados em painéis de carros conhecidos.',
+                'No automático, o painel segue o veículo escolhido na tela Veículo. Os estilos são próprios do CARNalyzer, alguns inspirados em painéis de carros conhecidos. Segure um painel seu para editar.',
                 style: TextStyle(color: Color(0xFF7D828C), fontSize: 13),
               ),
             ),
@@ -935,15 +1076,24 @@ class _GaleriaEstilos extends StatelessWidget {
                     ),
                     itemCount: opcoes.length,
                     itemBuilder: (context, i) {
-                      final (escolha, titulo, subtitulo, previa, destaque) =
-                          opcoes[i];
+                      final (
+                        toque,
+                        titulo,
+                        subtitulo,
+                        previa,
+                        destaque,
+                        segurar,
+                      ) = opcoes[i];
                       return _CartaoEstilo(
                         titulo: titulo,
                         subtitulo: subtitulo,
                         previa: previa,
                         destaque: destaque,
-                        selecionado: escolha == atual,
-                        onTap: () => Navigator.of(context).pop(escolha),
+                        selecionado: toque == atual,
+                        onTap: () => Navigator.of(context).pop(toque),
+                        onLongPress: segurar == null
+                            ? null
+                            : () => Navigator.of(context).pop(segurar),
                       );
                     },
                   );
@@ -963,6 +1113,7 @@ class _CartaoEstilo extends StatelessWidget {
   final int? destaque;
   final bool selecionado;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const _CartaoEstilo({
     required this.titulo,
@@ -971,6 +1122,7 @@ class _CartaoEstilo extends StatelessWidget {
     required this.destaque,
     required this.selecionado,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -984,6 +1136,7 @@ class _CartaoEstilo extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(14),
         child: Container(
           decoration: BoxDecoration(
@@ -1040,6 +1193,24 @@ class _CartaoEstilo extends StatelessWidget {
   }
 }
 
+class _PreviaCriar extends StatelessWidget {
+  const _PreviaCriar();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ColoredBox(
+      color: Color(0xFF000000),
+      child: Center(
+        child: Icon(
+          Icons.dashboard_customize_outlined,
+          color: Color(0xFF28E06A),
+          size: 40,
+        ),
+      ),
+    );
+  }
+}
+
 class _PreviaPadrao extends StatelessWidget {
   const _PreviaPadrao();
 
@@ -1063,9 +1234,11 @@ class _PreviaPadrao extends StatelessWidget {
   }
 }
 
-/// Em paisagem o painel ocupa a tela toda. A barra de cima e os picos
-/// aparecem ao deslizar a partir da borda de cima ou de baixo, como as barras
-/// do Android, e somem sozinhos depois de alguns segundos.
+/*
+Em paisagem o painel ocupa a tela toda. A barra de cima e os picos
+aparecem ao deslizar a partir da borda de cima ou de baixo, como as barras
+do Android, e somem sozinhos depois de alguns segundos.
+*/
 class _TelaCheia extends StatefulWidget {
   final Widget topo, picos, child;
 
@@ -1229,9 +1402,11 @@ class _TelaCheiaState extends State<_TelaCheia> {
   }
 }
 
-/// Monta o painel na largura que melhor preenche o espaço e amplia ou reduz
-/// por igual, sem deformar, para caber inteiro. Em empate, fica com a largura
-/// menor, que deixa a letra maior.
+/*
+Monta o painel na largura que melhor preenche o espaço e amplia ou reduz
+por igual, sem deformar, para caber inteiro. Em empate, fica com a largura
+menor, que deixa a letra maior.
+*/
 class _AjusteTela extends SingleChildRenderObjectWidget {
   const _AjusteTela({super.key, required Widget super.child});
 
@@ -1264,8 +1439,10 @@ class _RenderAjusteTela extends RenderProxyBox {
     if (_espaco != size) {
       _espaco = size;
       var melhorArea = -1.0;
-      // Em retrato o painel nunca fica mais estreito que a tela: montar
-      // estreito e ampliar deixaria os mostradores menores.
+      /*
+      Em retrato o painel nunca fica mais estreito que a tela: montar
+      estreito e ampliar deixaria os mostradores menores.
+      */
       final fatores = h > w
           ? const [1.0, 1.15, 1.3]
           : const [.55, .65, .75, .85, 1.0, 1.15, 1.3, 1.5, 1.75];

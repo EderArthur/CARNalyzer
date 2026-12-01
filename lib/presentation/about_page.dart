@@ -360,6 +360,7 @@ class ControladorAtualizacao extends ChangeNotifier {
                 case OtaStatus.INSTALLATION_DONE:
                   progresso = null;
                   etapa = 'Confirme a instalação na tela do Android.';
+                  _esperarVoltaDoInstalador();
                 case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
                   _sub = null;
                   progresso = null;
@@ -401,6 +402,27 @@ class ControladorAtualizacao extends ChangeNotifier {
       notifyListeners();
       _abrirPagina(paginaFallback);
     }
+  }
+
+  AppLifecycleListener? _volta;
+
+  /*
+  O Android não avisa quando a instalação é cancelada. Se o app voltar para
+  a frente, a instalação não aconteceu (instalada, o app teria reiniciado),
+  então o cartão volta ao normal e dá para tentar de novo.
+  */
+  void _esperarVoltaDoInstalador() {
+    _volta ??= AppLifecycleListener(
+      onResume: () {
+        _volta?.dispose();
+        _volta = null;
+        _sub?.cancel();
+        _sub = null;
+        progresso = null;
+        etapa = null;
+        notifyListeners();
+      },
+    );
   }
 
   Future<void> _abrirPagina(String link) async {
@@ -613,7 +635,7 @@ class _CartaoDownloadState extends State<CartaoDownload> {
                   child: const SizedBox(
                     width: 104,
                     height: 104,
-                    child: CodigoQr(dados: linkDownloadApp),
+                    child: CodigoQr(dados: linkQrDownload),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -629,7 +651,7 @@ class _CartaoDownloadState extends State<CartaoDownload> {
                         style: textoStyle,
                       ),
                       TextButton.icon(
-                        onPressed: () => _abrir(linkDownloadApp),
+                        onPressed: () => _abrir(linkQrDownload),
                         icon: const Icon(Icons.download_outlined, size: 18),
                         label: const Text('Abrir página de download'),
                       ),

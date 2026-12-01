@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baixar CARNalyzer</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <style>
+    :root {
+      --fundo: #07090f;
+      --cartao: #12151d;
+      --borda: #232836;
+      --texto: #eef0f4;
+      --suave: #9aa1ae;
+      --laranja: #ff6a00;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #0b1a3a 0%, var(--fundo) 55%);
+      color: var(--texto);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 32px 18px;
+    }
+    main { width: 100%; max-width: 560px; }
+    .topo { text-align: center; margin-bottom: 24px; }
+    .icone {
+      width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #ff7a00, #ef4d23);
+      display: grid; place-items: center;
+      box-shadow: 0 10px 30px rgba(255, 106, 0, .35);
+    }
+    h1 { margin: 0; font-size: 28px; }
+    .sub { color: var(--suave); margin-top: 6px; }
+    .cartao {
+      background: var(--cartao); border: 1px solid var(--borda);
+      border-radius: 16px; padding: 18px; margin-bottom: 14px;
+    }
+    .estado { font-weight: 700; font-size: 17px; margin: 0 0 6px; }
+    .estado + p { color: var(--suave); margin: 0 0 14px; line-height: 1.45; }
+    .botao {
+      display: block; width: 100%; text-align: center; text-decoration: none;
+      background: var(--laranja); color: #fff; font-weight: 800; font-size: 17px;
+      padding: 14px; border-radius: 14px; border: 0; cursor: pointer;
+    }
+    .botao.secundario {
+      background: transparent; color: var(--laranja);
+      border: 1px solid var(--laranja); margin-top: 10px;
+    }
+    .notas h2 { font-size: 16px; margin: 16px 0 6px; }
+    .notas h2:first-child { margin-top: 0; }
+    .notas ul { margin: 0; padding-left: 20px; }
+    .notas li { margin: 4px 0; line-height: 1.45; color: #d6d9e0; }
+    .notas code { background: #1c2130; padding: 1px 5px; border-radius: 5px; }
+    .versao { color: var(--suave); font-size: 14px; margin: 0 0 12px; }
+    .aviso { color: var(--suave); font-size: 13px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="topo">
+    <div class="icone">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff"
+           stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 17a9 9 0 1 1 15 0"/>
+        <path d="M12 13l4-4"/>
+        <circle cx="12" cy="13" r="1.6" fill="#fff"/>
+      </svg>
+    </div>
+    <h1>CARNalyzer</h1>
+    <div class="sub">Telemetria veicular via ESP32</div>
+  </div>
+
+  <div class="cartao">
+    <p class="estado" id="estado">Preparando o download...</p>
+    <p id="explica">O APK é baixado direto da página de versões do projeto no GitHub.</p>
+    <a class="botao" id="baixar" href="#">Baixar o APK</a>
+    <a class="botao secundario" id="web" href="../" hidden>Abrir a versão web</a>
+  </div>
+
+  <div class="cartao">
+    <p class="versao" id="versao">Carregando os detalhes da última versão...</p>
+    <div class="notas" id="notas"></div>
+    <a class="botao secundario" id="release" href="#">Ver a versão no GitHub</a>
+  </div>
+
+  <p class="aviso">
+    Se o Android mostrar o aviso de desenvolvedor não verificado, toque em
+    <b>Instalar mesmo assim</b>. Se ele pedir, permita a instalação de apps
+    desta fonte.
+  </p>
+</main>
+
+<script>
+  const repo = 'EderArthur/CARNalyzer';
+  const apk = `https://github.com/${repo}/releases/latest/download/carnalyzer.apk`;
+  const pagina = `https://github.com/${repo}/releases/latest`;
+  const android = /android/i.test(navigator.userAgent);
+
+  document.getElementById('baixar').href = apk;
+  document.getElementById('release').href = pagina;
+
+  /*
+  No Android o download começa sozinho. O arquivo vem como anexo, então esta
+  página continua aberta com os detalhes, mesmo se a pessoa cancelar.
+  */
+  if (android) {
+    setTimeout(() => {
+      window.location.href = apk;
+      document.getElementById('estado').textContent = 'O download começou.';
+      document.getElementById('explica').textContent =
+        'Se ele não começou ou você cancelou, toque no botão para baixar de novo.';
+      document.getElementById('baixar').textContent = 'Baixar de novo';
+    }, 600);
+  } else {
+    document.getElementById('estado').textContent = 'O APK é para Android.';
+    document.getElementById('explica').textContent =
+      'No iPhone ou no computador, use a versão web. Para instalar num Android, abra esta página nele.';
+    document.getElementById('web').hidden = false;
+  }
+
+  const escapar = (t) => t.replace(/[&<>"]/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const enfeitar = (t) => escapar(t)
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`(.+?)`/g, '<code>$1</code>');
+
+  // Converte o markdown simples das notas da versão.
+  function notasEmHtml(md) {
+    let html = '', lista = false;
+    for (const linha of md.split(/\r?\n/)) {
+      const item = linha.match(/^\s*[-*]\s+(.*)/);
+      if (item) {
+        if (!lista) { html += '<ul>'; lista = true; }
+        html += `<li>${enfeitar(item[1])}</li>`;
+        continue;
+      }
+      if (lista) { html += '</ul>'; lista = false; }
+      const titulo = linha.match(/^#+\s+(.*)/);
+      if (titulo) html += `<h2>${enfeitar(titulo[1])}</h2>`;
+      else if (linha.trim()) html += `<p>${enfeitar(linha)}</p>`;
+    }
+    return html + (lista ? '</ul>' : '');
+  }
+
+  fetch(`https://api.github.com/repos/${repo}/releases/latest`)
+    .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+    .then((rel) => {
+      const data = new Date(rel.published_at).toLocaleDateString('pt-BR');
+      document.getElementById('versao').textContent =
+        `Versão ${rel.tag_name.replace(/^v/, '')}, publicada em ${data}`;
+      document.getElementById('notas').innerHTML = notasEmHtml(rel.body || '');
+      document.getElementById('release').href = rel.html_url;
+    })
+    .catch(() => {
+      document.getElementById('versao').textContent =
+        'Não deu para carregar os detalhes agora. Eles estão na página da versão no GitHub.';
+    });
+</script>
+</body>
+</html>

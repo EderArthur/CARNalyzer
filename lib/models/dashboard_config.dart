@@ -95,3 +95,76 @@ const commonDashboardDefaults = [
     maximum: 20,
   ),
 ];
+
+/*
+Cartões que o modo Expert já traz prontos, com sinais do DBC úteis para
+acompanhar motor e condução. Dá para trocar, mover ou remover cada um.
+*/
+const expertDashboardDefaults = [
+  DashboardCardConfig(
+    id: 'expert-rpm',
+    signalKey: '520:0:REGIME_MOTEUR',
+    title: 'ROTAÇÃO DO MOTOR',
+    display: DashboardDisplay.gauge,
+    maximum: 8000,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-velocidade',
+    signalKey: '909:0:VITESSE_VEHICULE_ROUES',
+    title: 'VELOCIDADE (RODAS)',
+    display: DashboardDisplay.gauge,
+    maximum: 220,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-acelerador',
+    signalKey: '744:0:POS_ACCEL_COND_GMP',
+    title: 'PEDAL DO ACELERADOR',
+    display: DashboardDisplay.chart,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-torque',
+    signalKey: '520:0:COUPLE_REEL',
+    title: 'TORQUE REAL',
+    display: DashboardDisplay.chart,
+    minimum: -100,
+    maximum: 400,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-agua',
+    signalKey: '1160:0:TEMP_EAU_MOT',
+    title: 'TEMPERATURA DA ÁGUA',
+    display: DashboardDisplay.value,
+    minimum: -40,
+    maximum: 150,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-oleo',
+    signalKey: '1160:0:TEMP_HUILE_MOT',
+    title: 'TEMPERATURA DO ÓLEO',
+    display: DashboardDisplay.value,
+    minimum: -40,
+    maximum: 160,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-turbo',
+    signalKey: '1128:0:PRESSION_SURAL',
+    title: 'PRESSÃO DO TURBO',
+    display: DashboardDisplay.value,
+    maximum: 3000,
+    decimals: 0,
+  ),
+  DashboardCardConfig(
+    id: 'expert-bateria',
+    signalKey: '1293:0:TENSION_BATTERIE_UCFREIN',
+    title: 'TENSÃO DA BATERIA',
+    display: DashboardDisplay.value,
+    minimum: 7,
+    maximum: 18.5,
+  ),
+];
