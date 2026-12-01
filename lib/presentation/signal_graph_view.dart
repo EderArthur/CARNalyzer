@@ -644,75 +644,106 @@ class _SignalGraphViewState extends State<SignalGraphView> {
                   _cursor = value;
                 }
               });
+              // Roda do mouse em cima do gráfico aproxima ou afasta em vez de
+              // rolar a página.
+              void zoomPelaRoda(PointerSignalEvent event) {
+                if (event is! PointerScrollEvent) return;
+                GestureBinding.instance.pointerSignalResolver.register(event, (
+                  e,
+                ) {
+                  final rolagem = (e as PointerScrollEvent).scrollDelta.dy;
+                  if (rolagem == 0) return;
+                  final fator = rolagem > 0 ? 1.2 : 1 / 1.2;
+                  final ratio = ((e.localPosition.dx - 62) / _plotWidth).clamp(
+                    0.0,
+                    1.0,
+                  );
+                  final span = (end - start) * fator;
+                  final center = start + ratio * (end - start);
+                  _window(center - ratio * span, center + (1 - ratio) * span);
+                });
+              }
+
               // Toque duplo tratado aqui, sem DoubleTapGestureRecognizer,
               // para não disputar o gesto de pinça logo após um toque.
-              return GestureDetector(
-                onTapDown: (event) {
-                  final now = DateTime.now();
-                  if (now.difference(_lastTap) <
-                      const Duration(milliseconds: 300)) {
-                    _window(_fullStart, _fullEnd);
-                  } else {
-                    cursorAt(event.localPosition.dx);
-                  }
-                  _lastTap = now;
-                },
-                onScaleStart: (event) {
-                  _gestureStart = start;
-                  _gestureEnd = end;
-                  _gestureX = event.localFocalPoint.dx;
-                },
-                onScaleUpdate: (event) {
-                  if (event.pointerCount >= 2) {
-                    final ratio = ((_gestureX - 62) / _plotWidth).clamp(
-                      0.0,
-                      1.0,
-                    );
-                    final span = (_gestureEnd - _gestureStart) / event.scale;
-                    final center =
-                        _gestureStart + ratio * (_gestureEnd - _gestureStart);
-                    _window(center - ratio * span, center + (1 - ratio) * span);
-                  } else if (_pan) {
-                    final shift =
-                        (event.localFocalPoint.dx - _gestureX) /
-                        _plotWidth *
-                        (_gestureEnd - _gestureStart);
-                    _window(
-                      _gestureStart - shift,
-                      _gestureEnd - shift,
-                      pausar: true,
-                    );
-                  } else {
-                    cursorAt(event.localFocalPoint.dx);
-                  }
-                },
-                child: SizedBox(
-                  height: constraints.maxWidth > 700 ? 420 : 300,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    key: const ValueKey('signal-graph-canvas'),
-                    painter: _MultiSignalPainter(
-                      traces: {
-                        for (final key in keys)
-                          if (!_hidden.contains(key)) key: traces[key] ?? [],
-                      },
-                      scales: scales,
-                      colors: {for (final key in keys) key: _color(key)},
-                      active: _active,
-                      steps: {
-                        for (final key in keys)
-                          if (dashboard
-                                  .catalog
-                                  ?.signals[key]
-                                  ?.choices
-                                  .isNotEmpty ==
-                              true)
-                            key,
-                      },
-                      start: start,
-                      end: end,
-                      cursor: cursor,
-                      unit: dashboard.catalog?.signals[_active]?.unit ?? '',
+              return ZonaGestosProprios(
+                child: Listener(
+                  onPointerSignal: zoomPelaRoda,
+                  child: GestureDetector(
+                    onTapDown: (event) {
+                      final now = DateTime.now();
+                      if (now.difference(_lastTap) <
+                          const Duration(milliseconds: 300)) {
+                        _window(_fullStart, _fullEnd);
+                      } else {
+                        cursorAt(event.localPosition.dx);
+                      }
+                      _lastTap = now;
+                    },
+                    onScaleStart: (event) {
+                      _gestureStart = start;
+                      _gestureEnd = end;
+                      _gestureX = event.localFocalPoint.dx;
+                    },
+                    onScaleUpdate: (event) {
+                      if (event.pointerCount >= 2) {
+                        final ratio = ((_gestureX - 62) / _plotWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        final span =
+                            (_gestureEnd - _gestureStart) / event.scale;
+                        final center =
+                            _gestureStart +
+                            ratio * (_gestureEnd - _gestureStart);
+                        _window(
+                          center - ratio * span,
+                          center + (1 - ratio) * span,
+                        );
+                      } else if (_pan) {
+                        final shift =
+                            (event.localFocalPoint.dx - _gestureX) /
+                            _plotWidth *
+                            (_gestureEnd - _gestureStart);
+                        _window(
+                          _gestureStart - shift,
+                          _gestureEnd - shift,
+                          pausar: true,
+                        );
+                      } else {
+                        cursorAt(event.localFocalPoint.dx);
+                      }
+                    },
+                    child: SizedBox(
+                      height: constraints.maxWidth > 700 ? 420 : 300,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        key: const ValueKey('signal-graph-canvas'),
+                        painter: _MultiSignalPainter(
+                          traces: {
+                            for (final key in keys)
+                              if (!_hidden.contains(key))
+                                key: traces[key] ?? [],
+                          },
+                          scales: scales,
+                          colors: {for (final key in keys) key: _color(key)},
+                          active: _active,
+                          steps: {
+                            for (final key in keys)
+                              if (dashboard
+                                      .catalog
+                                      ?.signals[key]
+                                      ?.choices
+                                      .isNotEmpty ==
+                                  true)
+                                key,
+                          },
+                          start: start,
+                          end: end,
+                          cursor: cursor,
+                          unit: dashboard.catalog?.signals[_active]?.unit ?? '',
+                        ),
+                      ),
                     ),
                   ),
                 ),

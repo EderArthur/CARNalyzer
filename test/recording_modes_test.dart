@@ -19,10 +19,7 @@ void main() {
   testWidgets('normal mode cannot start recording without an ESP32', (
     tester,
   ) async {
-    markTestSkipped(
-      'Reajustar ao botao flutuante do Modo Painel e ao texto rolante na v1.0.7',
-    );
-    return;
+    _prepararTela(tester);
     final db = (await tester.runAsync(
       () => BancoDadosLocal.abrir(caminho: inMemoryDatabasePath),
     ))!;
@@ -49,14 +46,7 @@ void main() {
   testWidgets(
     'normal BLE records real frames, decodes speed and streams a pausable preview',
     (tester) async {
-      markTestSkipped(
-        'Reajustar ao botao flutuante do Modo Painel e ao texto rolante na v1.0.7',
-      );
-      return;
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+      _prepararTela(tester, tamanho: const Size(390, 1400));
       final db = (await tester.runAsync(
         () => BancoDadosLocal.abrir(caminho: inMemoryDatabasePath),
       ))!;
@@ -176,4 +166,20 @@ class FakeBleClient extends Esp32BleClient {
     await _data.close();
     await _connection.close();
   }
+}
+
+/// Janela alta o bastante para o botão flutuante do Modo Painel não ficar em
+/// cima do INICIAR, e animações desligadas para o texto rolante da faixa de
+/// status não impedir o pumpAndSettle.
+void _prepararTela(
+  WidgetTester tester, {
+  Size tamanho = const Size(800, 1200),
+}) {
+  tester.view.physicalSize = tamanho;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }

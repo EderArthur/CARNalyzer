@@ -13,10 +13,7 @@ void main() {
   testWidgets(
     'simulated packets reach SQLite and source cannot change mid-session',
     (tester) async {
-      markTestSkipped(
-        'Reajustar ao botao flutuante do Modo Painel e ao texto rolante na v1.0.7',
-      );
-      return;
+      _prepararTela(tester);
       final database = (await tester.runAsync(
         () => BancoDadosLocal.abrir(caminho: inMemoryDatabasePath),
       ))!;
@@ -72,4 +69,20 @@ void main() {
       await tester.runAsync(database.fechar);
     },
   );
+}
+
+/// Janela alta o bastante para o botão flutuante do Modo Painel não ficar em
+/// cima do INICIAR, e animações desligadas para o texto rolante da faixa de
+/// status não impedir o pumpAndSettle.
+void _prepararTela(
+  WidgetTester tester, {
+  Size tamanho = const Size(800, 1200),
+}) {
+  tester.view.physicalSize = tamanho;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }

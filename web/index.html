@@ -31,6 +31,15 @@
 
   <title>CARNalyzer</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Sem a seleção azul do navegador ao segurar e arrastar. A seleção de
+       texto das telas Sobre e Veículo é feita pelo próprio app. -->
+  <style>
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
 </head>
 <body>
   <!--

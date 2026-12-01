@@ -23,6 +23,8 @@ class PersistenciaLocal {
   static const _dashboardKey = 'carnalyzer.dashboard.v1';
   static const _alertsKey = 'carnalyzer.alerts.v1';
   static const _devModeKey = 'carnalyzer.devmode';
+  static const _estiloPainelKey = 'carnalyzer.painel.estilo';
+  static const _termosKey = 'carnalyzer.termos.aceitos';
 
   final SharedPreferences _preferences;
   Future<void> _saveQueue = Future<void>.value();
@@ -81,6 +83,24 @@ class PersistenciaLocal {
   Future<void> salvarModoDesenvolvedor(bool ativo) => _enqueueSave(
     'modo desenvolvedor',
     () => _preferences.setBool(_devModeKey, ativo),
+  );
+
+  /// Nome do estilo escolhido no Modo Painel. Nulo é o painel padrão.
+  String? get estiloPainel => _preferences.getString(_estiloPainelKey);
+
+  Future<void> salvarEstiloPainel(String? nome) => _enqueueSave(
+    'estilo do painel',
+    () => nome == null
+        ? _preferences.remove(_estiloPainelKey)
+        : _preferences.setString(_estiloPainelKey, nome),
+  );
+
+  /// Data da versão dos termos de uso que a pessoa aceitou por último.
+  String? get termosAceitos => _preferences.getString(_termosKey);
+
+  Future<void> salvarTermosAceitos(String dataTermos) => _enqueueSave(
+    'aceite dos termos',
+    () => _preferences.setString(_termosKey, dataTermos),
   );
 
   LimitesAlerta carregarLimites() =>

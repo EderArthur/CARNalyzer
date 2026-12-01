@@ -130,10 +130,7 @@ void main() {
   testWidgets('telemetry recording continues while changing tabs', (
     tester,
   ) async {
-    markTestSkipped(
-      'Reajustar ao botao flutuante do Modo Painel e ao texto rolante na v1.0.7',
-    );
-    return;
+    _prepararTela(tester);
     await _pumpShell(tester);
 
     await tester.ensureVisible(find.text('INICIAR'));
@@ -187,34 +184,32 @@ void main() {
     expect(createdLog!.durationSeconds, greaterThanOrEqualTo(0));
   });
 
-  testWidgets('home screen log button is synchronized with telemetry recording', (
-    tester,
-  ) async {
-    markTestSkipped(
-      'Reajustar ao botao flutuante do Modo Painel e ao texto rolante na v1.0.7',
-    );
-    return;
-    await _pumpShell(tester);
+  testWidgets(
+    'home screen log button is synchronized with telemetry recording',
+    (tester) async {
+      _prepararTela(tester);
+      await _pumpShell(tester);
 
-    await tester.tap(find.text('Veículo'));
-    await tester.pump();
+      await tester.tap(find.text('Veículo'));
+      await tester.pump();
 
-    expect(find.text('GRAVAR LOG'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('GRAVAR LOG'), 100);
+      expect(find.text('GRAVAR LOG'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('GRAVAR LOG'), 100);
 
-    await tester.tap(find.text('GRAVAR LOG'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('GRAVAR LOG'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('PARAR LOG'), findsOneWidget);
+      expect(find.text('PARAR LOG'), findsOneWidget);
 
-    await tester.tap(find.text('Telemetria'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Telemetria'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('PARAR'), findsOneWidget);
-  });
+      expect(find.text('PARAR'), findsOneWidget);
+    },
+  );
 
   testWidgets('logs light mode keeps text visible', (tester) async {
     await tester.pumpWidget(
@@ -455,4 +450,20 @@ Future<BancoDadosLocal> _pumpShell(WidgetTester tester) async {
     ),
   );
   return database;
+}
+
+/// Janela alta o bastante para o botão flutuante do Modo Painel não ficar em
+/// cima do INICIAR, e animações desligadas para o texto rolante da faixa de
+/// status não impedir o pumpAndSettle.
+void _prepararTela(
+  WidgetTester tester, {
+  Size tamanho = const Size(800, 1200),
+}) {
+  tester.view.physicalSize = tamanho;
+  tester.view.devicePixelRatio = 1;
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 }

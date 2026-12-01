@@ -22,4 +22,31 @@ void main() {
     expect(find.byType(PaginaTermos), findsOneWidget);
     expect(find.textContaining('Última atualização'), findsOneWidget);
   });
+
+  testWidgets('aceite dos termos devolve a resposta escolhida', (tester) async {
+    RespostaTermos? resposta;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async =>
+                  resposta = await mostrarAceiteTermos(context),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Antes de começar'), findsOneWidget);
+    expect(find.text('Li e concordo'), findsOneWidget);
+
+    await tester.tap(find.text('Não li, mas concordo.'));
+    await tester.pumpAndSettle();
+    expect(resposta, RespostaTermos.naoLeu);
+    expect(find.text('Antes de começar'), findsNothing);
+  });
 }

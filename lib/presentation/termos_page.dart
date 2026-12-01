@@ -162,3 +162,96 @@ class CartaoTermos extends StatelessWidget {
     );
   }
 }
+
+enum RespostaTermos { leu, naoLeu, recusou }
+
+/// Pedido de aceite mostrado na primeira abertura e sempre que os termos
+/// mudarem de data.
+Future<RespostaTermos> mostrarAceiteTermos(BuildContext context) async {
+  final resposta = await showDialog<RespostaTermos>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => const _DialogoAceiteTermos(),
+  );
+  return resposta ?? RespostaTermos.recusou;
+}
+
+class _DialogoAceiteTermos extends StatelessWidget {
+  const _DialogoAceiteTermos();
+
+  static const _resumo = [
+    'Nada de mexer no celular dirigindo. Quem usa o app é o passageiro, ou o carro fica parado.',
+    'Conecte o módulo só em carro que você tem autorização para usar.',
+    'Suas sessões ficam salvas só no seu aparelho.',
+    'É um projeto acadêmico em evolução: confira os dados antes de decidir qualquer coisa com base neles.',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    void responder(RespostaTermos r) => Navigator.of(context).pop(r);
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        icon: const Icon(Icons.handshake_outlined),
+        title: const Text('Antes de começar'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Para usar o CARNalyzer, você precisa concordar com os termos de uso. O resumo é este:',
+              ),
+              const SizedBox(height: 12),
+              for (final item in _resumo)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('•  '),
+                      Expanded(child: Text(item)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 4),
+              Text(
+                'Termos atualizados em $dataTermosUso.',
+                style: tema.textTheme.bodySmall,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PaginaTermos(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.description_outlined),
+                  label: const Text('Ler os termos completos'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actionsOverflowDirection: VerticalDirection.up,
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(
+            onPressed: () => responder(RespostaTermos.recusou),
+            child: const Text('Não concordo'),
+          ),
+          TextButton(
+            onPressed: () => responder(RespostaTermos.naoLeu),
+            child: const Text('Não li, mas concordo.'),
+          ),
+          FilledButton(
+            onPressed: () => responder(RespostaTermos.leu),
+            child: const Text('Li e concordo'),
+          ),
+        ],
+      ),
+    );
+  }
+}

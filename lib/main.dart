@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:ota_update/ota_update.dart';
 import 'package:qr/qr.dart';
@@ -38,6 +40,8 @@ import 'models/vehicle_network_profile.dart';
 import 'services/can_telemetry_decoder.dart';
 import 'services/live_frame_buffer.dart';
 import 'presentation/live_frames_panel.dart';
+import 'presentation/painel_customizado.dart';
+import 'presentation/painel_veiculo.dart';
 import 'models/dashboard_config.dart';
 import 'services/dashboard_controller.dart';
 import 'services/log_analysis_controller.dart';
@@ -258,7 +262,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   bool _simulationEnabled = false;
   bool _simulacaoPausada = false;
   bool _modoDirecao = false;
+  EscolhaPainel _escolhaPainel = const EscolhaPainel.automatico();
   bool _fabDirecaoVisivel = true;
+  bool _noFimDaPagina = false;
+  bool _termosRecusados = false;
   Timer? _fabTimer;
   bool _menuVisivel = false;
   Completer<List<CodigoFalha>>? _leituraDtc;
@@ -294,12 +301,17 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     _canDecoder = CanTelemetryDecoder(widget.networkProfile);
     logs.addAll(widget.logsIniciais);
     if (widget.iniciarSimulacao) _alternarSimulacao();
+    if (selected == 1) _agendarSumicoFab();
     _menuVisivel = widget.abrirMenuAoIniciar && !widget.iniciarSimulacao;
     final persistence = widget.persistencia;
     if (persistence == null) return;
 
     _limites = persistence.carregarLimites();
     _modoDesenvolvedor = persistence.modoDesenvolvedor;
+    _escolhaPainel = EscolhaPainel.ler(persistence.estiloPainel);
+    if (persistence.termosAceitos != dataTermosUso) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pedirAceiteTermos());
+    }
     final vehicle = persistence.carregarVeiculo();
     brand = vehicle.brand;
     model = vehicle.model;
@@ -742,6 +754,29 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     );
   }
 
+  Future<void> _pedirAceiteTermos() async {
+    if (!mounted) return;
+    final resposta = await mostrarAceiteTermos(context);
+    if (!mounted) return;
+    if (resposta == RespostaTermos.recusou) {
+      // Sem o aceite o app fica bloqueado. No navegador o app não consegue se
+      // fechar, então a tela de bloqueio é que impede o uso.
+      setState(() => _termosRecusados = true);
+      if (!kIsWeb) unawaited(SystemNavigator.pop());
+      return;
+    }
+    unawaited(
+      widget.persistencia?.salvarTermosAceitos(dataTermosUso) ??
+          Future<void>.value(),
+    );
+    if (resposta == RespostaTermos.naoLeu) {
+      mostrarAviso(
+        context,
+        'Tudo bem, quase ninguém lê. Só não esquece da regra principal: nada de celular na mão dirigindo.',
+      );
+    }
+  }
+
   void _abrirMenu() {
     setState(() => _menuVisivel = true);
   }
@@ -750,7 +785,13 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     final velocity = details.primaryVelocity ?? 0;
     if (velocity.abs() < 350) return;
     final next = (selected + (velocity < 0 ? 1 : -1)).clamp(0, 3);
-    if (next != selected) setState(() => selected = next);
+    if (next == selected) return;
+    setState(() {
+      selected = next;
+      _fabDirecaoVisivel = true;
+      _noFimDaPagina = false;
+      _agendarSumicoFab();
+    });
   }
 
   void _entrarModoDirecao() {
@@ -763,15 +804,17 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   }
 
-  // Botao flutuante do Modo Direcao: some perto do fim da pagina e depois de
-  // alguns segundos parado; volta ao tocar a tela ou rolar.
+  // Botão flutuante do Modo Painel: some perto do fim da página e depois de
+  // alguns segundos parado; volta ao tocar a tela ou rolar, menos no fim.
   bool _aoRolar(ScrollNotification n) {
-    if (selected != 1) return false;
+    if (selected != 1 || n.depth != 0) return false;
     if (axisDirectionToAxis(n.metrics.axisDirection) != Axis.vertical) {
       return false;
     }
-    final pertoDoFim = n.metrics.maxScrollExtent - n.metrics.pixels <= 90;
-    if (pertoDoFim) {
+    final m = n.metrics;
+    _noFimDaPagina =
+        m.maxScrollExtent > 0 && m.maxScrollExtent - m.pixels <= 90;
+    if (_noFimDaPagina) {
       _fabTimer?.cancel();
       if (_fabDirecaoVisivel) setState(() => _fabDirecaoVisivel = false);
     } else {
@@ -781,14 +824,46 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   }
 
   void _mostrarFabPorUmTempo() {
-    if (selected != 1) return;
+    if (selected != 1 || _noFimDaPagina) return;
     if (!_fabDirecaoVisivel) setState(() => _fabDirecaoVisivel = true);
+    _agendarSumicoFab();
+  }
+
+  void _agendarSumicoFab() {
     _fabTimer?.cancel();
     _fabTimer = Timer(const Duration(seconds: 3), () {
       if (mounted && _fabDirecaoVisivel) {
         setState(() => _fabDirecaoVisivel = false);
       }
     });
+  }
+
+  Widget? _botaoModoPainel() {
+    if (selected != 1) return null;
+    final visivel = _fabDirecaoVisivel;
+    return IgnorePointer(
+      ignoring: !visivel,
+      child: AnimatedSlide(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+        offset: visivel ? Offset.zero : const Offset(0, 1.6),
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 200),
+          opacity: visivel ? 1 : 0,
+          child: Transform.scale(
+            scale: 0.85,
+            alignment: Alignment.bottomRight,
+            child: FloatingActionButton.extended(
+              onPressed: _entrarModoDirecao,
+              backgroundColor: CoresAplicacao.surface,
+              foregroundColor: CoresAplicacao.text,
+              icon: const Icon(Icons.directions_car_filled_outlined),
+              label: const Text('Modo Painel'),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void atualizarLimites(LimitesAlerta limites) {
@@ -979,6 +1054,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     _liveFrames.dispose();
     _telemetryWatchdog?.cancel();
     _recordingTimer?.cancel();
+    _fabTimer?.cancel();
     unawaited(_telemetrySubscription?.cancel());
     unawaited(_connectionSubscription?.cancel());
     unawaited(_disconnectOnDispose());
@@ -1134,14 +1210,16 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         Expanded(
           child: AnimatedBuilder(
             animation: _dashboard,
-            builder: (context, child) => GestureDetector(
-              // No gráfico do modo Expert os gestos horizontais são do gráfico.
-              onHorizontalDragEnd:
-                  selected == 1 &&
-                      _dashboard.mode == DashboardMode.expert &&
-                      _dashboard.expertGraph
-                  ? null
-                  : _deslizarAba,
+            builder: (context, child) => RawGestureDetector(
+              // Toques que começam no gráfico ficam com o gráfico; no resto da
+              // tela o arrasto lateral troca de aba.
+              gestures: {
+                _ArrastoEntreAbas:
+                    GestureRecognizerFactoryWithHandlers<_ArrastoEntreAbas>(
+                      _ArrastoEntreAbas.new,
+                      (r) => r.onEnd = _deslizarAba,
+                    ),
+              },
               child: child,
             ),
             child: SelectionArea(
@@ -1159,6 +1237,38 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       (Icons.info_outline, Icons.info, 'Sobre'),
     ];
 
+    if (_termosRecusados) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.gavel_outlined, size: 48),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Sem aceitar os termos de uso não dá para usar o CARNalyzer.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      setState(() => _termosRecusados = false);
+                      unawaited(_pedirAceiteTermos());
+                    },
+                    icon: const Icon(Icons.description_outlined),
+                    label: const Text('Rever os termos'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (_modoDirecao) {
       return PopScope(
         canPop: false,
@@ -1170,6 +1280,17 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           statusText: statusText,
           statusColor: statusColor,
           onSair: _sairModoDirecao,
+          escolha: _escolhaPainel,
+          marca: brand,
+          versao: model,
+          ano: year,
+          onEscolhaChanged: (escolha) {
+            setState(() => _escolhaPainel = escolha);
+            unawaited(
+              widget.persistencia?.salvarEstiloPainel(escolha.nomeSalvo) ??
+                  Future<void>.value(),
+            );
+          },
         ),
       );
     }
@@ -1185,6 +1306,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
             _menuVisivel = false;
             selected = aba;
             _fabDirecaoVisivel = true;
+            _noFimDaPagina = false;
+            _agendarSumicoFab();
           }),
         ),
       );
@@ -1202,6 +1325,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                     onDestinationSelected: (index) => setState(() {
                       selected = index;
                       _fabDirecaoVisivel = true;
+                      _noFimDaPagina = false;
+                      _agendarSumicoFab();
                     }),
                     labelType: NavigationRailLabelType.all,
                     leading: Padding(
@@ -1237,20 +1362,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                 ],
               ),
             ),
-            floatingActionButton: selected == 1
-                ? AnimatedScale(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutBack,
-                    scale: _fabDirecaoVisivel ? 0.85 : 0,
-                    child: FloatingActionButton.extended(
-                      onPressed: _entrarModoDirecao,
-                      backgroundColor: CoresAplicacao.surface,
-                      foregroundColor: CoresAplicacao.text,
-                      icon: const Icon(Icons.directions_car_filled_outlined),
-                      label: const Text('Modo Painel'),
-                    ),
-                  )
-                : null,
+            floatingActionButton: _botaoModoPainel(),
           );
         }
         return Scaffold(
@@ -1263,25 +1375,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               ),
             ),
           ),
-          floatingActionButton: selected == 1
-              ? AnimatedScale(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutBack,
-                  scale: _fabDirecaoVisivel ? 0.85 : 0,
-                  child: FloatingActionButton.extended(
-                    onPressed: _entrarModoDirecao,
-                    backgroundColor: CoresAplicacao.surface,
-                    foregroundColor: CoresAplicacao.text,
-                    icon: const Icon(Icons.directions_car_filled_outlined),
-                    label: const Text('Modo Painel'),
-                  ),
-                )
-              : null,
+          floatingActionButton: _botaoModoPainel(),
           bottomNavigationBar: NavigationBar(
             selectedIndex: selected,
             onDestinationSelected: (index) => setState(() {
               selected = index;
               _fabDirecaoVisivel = true;
+              _noFimDaPagina = false;
+              _agendarSumicoFab();
             }),
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: [
@@ -1881,4 +1982,14 @@ class SeloStatus extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Arrasto horizontal entre abas que não disputa gestos com o gráfico.
+class _ArrastoEntreAbas extends HorizontalDragGestureRecognizer {
+  _ArrastoEntreAbas({super.debugOwner});
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      !ZonaGestosProprios.contem(event.pointer) &&
+      super.isPointerAllowed(event);
 }

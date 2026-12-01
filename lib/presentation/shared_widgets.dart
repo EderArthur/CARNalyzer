@@ -41,18 +41,54 @@ class ConteudoPagina extends StatelessWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 360;
         final horizontal = compact ? 14.0 : 20.0;
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: child,
+        return ValueListenableBuilder<bool>(
+          valueListenable: ZonaGestosProprios.pincaAtiva,
+          builder: (context, pinca, _) => SingleChildScrollView(
+            // Com dois dedos no gráfico, a página para de rolar e a pinça
+            // fica com o gráfico.
+            physics: pinca ? const NeverScrollableScrollPhysics() : null,
+            padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxWidth),
+                child: child,
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+/// Área com gestos próprios, como o gráfico. O arrasto lateral entre abas
+/// ignora toques que começam aqui e, com dois dedos dentro dela, a rolagem da
+/// página trava para a pinça funcionar.
+class ZonaGestosProprios extends StatelessWidget {
+  final Widget child;
+
+  const ZonaGestosProprios({super.key, required this.child});
+
+  static final Set<int> _ponteiros = {};
+  static final ValueNotifier<bool> pincaAtiva = ValueNotifier(false);
+
+  static bool contem(int ponteiro) => _ponteiros.contains(ponteiro);
+
+  static void _soltar(PointerEvent e) {
+    _ponteiros.remove(e.pointer);
+    pincaAtiva.value = _ponteiros.length >= 2;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (e) {
+      _ponteiros.add(e.pointer);
+      pincaAtiva.value = _ponteiros.length >= 2;
+    },
+    onPointerUp: _soltar,
+    onPointerCancel: _soltar,
+    child: child,
+  );
 }
 
 /// Cartão de seção com título opcional.
@@ -441,14 +477,17 @@ class _TextoRolanteState extends State<TextoRolante>
         final larguraTexto = medida.width;
         final excesso = larguraTexto - larguraMax;
 
-        if (!larguraMax.isFinite || excesso <= 0.5) {
+        // Quem desligou as animações no aparelho vê o texto parado.
+        final semAnimacao =
+            MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+        if (!larguraMax.isFinite || excesso <= 0.5 || semAnimacao) {
           _configurar(0, false);
           return Text(
             widget.texto,
             style: estilo,
             maxLines: 1,
             softWrap: false,
-            overflow: TextOverflow.clip,
+            overflow: excesso > 0.5 ? TextOverflow.ellipsis : TextOverflow.clip,
           );
         }
 
