@@ -638,6 +638,56 @@ class _PaginaLogsState extends State<PaginaLogs> {
     );
   }
 
+  Future<void> _excluirSelecionados() async {
+    final selecionados = [
+      for (var i = 0; i < widget.logs.length; i++)
+        if (_selecionados.contains(_chave(i))) widget.logs[i],
+    ];
+    if (selecionados.isEmpty || _gerandoPdf) return;
+    final n = selecionados.length;
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.delete_outline, color: CoresAplicacao.red),
+        title: Text(n == 1 ? 'Apagar 1 sessão?' : 'Apagar $n sessões?'),
+        content: Text(
+          n == 1
+              ? 'A sessão selecionada e todos os frames gravados serão '
+                    'excluídos permanentemente. Não dá para desfazer.'
+              : 'As $n sessões selecionadas e todos os frames gravados serão '
+                    'excluídos permanentemente. Não dá para desfazer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: CoresAplicacao.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Apagar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    for (final log in selecionados) {
+      await widget.onDeleteLog(log);
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _modoSelecao = false;
+      _selecionados.clear();
+      selectedIndex = null;
+      _selectedFrames = const [];
+      _selectedCanFrames = const [];
+    });
+  }
+
   Widget _barraSelecao(PaletaApp palette, List<int> visible) {
     final visibleKeys = [for (final i in visible) _chave(i)];
     final selectedVisible = visibleKeys.where(_selecionados.contains).length;
@@ -706,6 +756,23 @@ class _PaginaLogsState extends State<PaginaLogs> {
                       : null,
                   icon: const Icon(Icons.compare_arrows, size: 18),
                   label: const Text('Comparar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: _selecionados.isEmpty || _gerandoPdf
+                    ? null
+                    : _excluirSelecionados,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: CoresAplicacao.red,
+                ),
+                label: const Text(
+                  'Apagar',
+                  style: TextStyle(color: CoresAplicacao.red),
                 ),
               ),
               FilledButton.icon(
@@ -723,6 +790,10 @@ class _PaginaLogsState extends State<PaginaLogs> {
                       )
                     : const Icon(Icons.picture_as_pdf_outlined, size: 18),
                 label: Text(_gerandoPdf ? 'Gerando...' : 'Gerar PDF'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: CoresAplicacao.green,
+                  foregroundColor: Colors.white,
+                ),
               ),
             ],
           ),

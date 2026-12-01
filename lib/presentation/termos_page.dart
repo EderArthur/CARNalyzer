@@ -82,36 +82,40 @@ class PaginaTermos extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Termos de uso')),
-      body: ConteudoPagina(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Última atualização: $dataTermosUso',
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-            ),
-            const SizedBox(height: 16),
-            for (final (titulo, texto) in secoesTermosUso) ...[
+      // SafeArea evita que a barra de navegação do Android cubra o fim do texto.
+      body: SafeArea(
+        top: false,
+        child: ConteudoPagina(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                titulo,
-                style: TextStyle(
-                  color: scheme.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
+                'Última atualização: $dataTermosUso',
+                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
               ),
-              const SizedBox(height: 6),
-              Text(
-                texto,
-                style: TextStyle(
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 13,
-                  height: 1.5,
+              const SizedBox(height: 16),
+              for (final (titulo, texto) in secoesTermosUso) ...[
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 6),
+                Text(
+                  texto,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

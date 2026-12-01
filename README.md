@@ -1,6 +1,14 @@
-# CARNalyzer Flutter
+# CARNalyzer
 
-Interface Flutter baseada no design enviado do Figma.
+Aplicativo de telemetria veicular: lê a rede CAN de um veículo por um módulo
+ESP32 (via Bluetooth) e mostra os sinais em tempo real no celular, grava
+sessões e exporta os dados para análise. Feito em Flutter, roda no Android e no
+navegador, e guarda tudo localmente, sem servidor.
+
+> **Baixar o app (Android):** pegue o `carnalyzer.apk` na
+> [página de versões](https://github.com/EderArthur/CARNalyzer/releases/latest).
+> Já tem o app? Ele avisa e instala atualizações sozinho em **Sobre →
+> Verificar atualização**.
 
 A tela **Telemetria** possui modos **Simples** e **Expert**, com configuração
 persistida de cartões. O DBC fornecido está incorporado ao app: no modo expert,
@@ -204,8 +212,10 @@ Chrome ou outro navegador com Web Bluetooth em contexto seguro (por exemplo,
 depende de Bluetooth disponível e do firmware instalado no ESP32.
 
 Esta etapa implementa descoberta, conexão, notificações e envio de comandos
-pela característica BLE. A integração com adaptador OBD-II/CAN, leitura real
-dos sensores, DTCs e gráficos históricos permanece como evolução futura.
+pela característica BLE. A leitura de frames CAN reais, os gráficos de sessão e
+a leitura de DTCs já estão implementados (os DTCs, por ora, na simulação; no
+veículo real dependem de um envio controlado no firmware). A escrita de sinais
+na rede permanece como evolução futura.
 
 As telas estão em `lib/presentation`, o tema em `lib/core`, as preferências e o
 SQLite em `lib/data`, os contratos em `lib/models` e os serviços de transporte,

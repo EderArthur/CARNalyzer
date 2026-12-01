@@ -10,16 +10,16 @@ class MenuPrincipal extends StatelessWidget {
 
   static const _itens = [
     (
-      1,
-      Icons.monitor_heart_outlined,
-      'Telemetria',
-      'Painel ao vivo, gráficos e gravação',
-    ),
-    (
       0,
       Icons.directions_car_filled_outlined,
       'Veículo',
       'Modelo, conexão ESP32 e alertas',
+    ),
+    (
+      1,
+      Icons.monitor_heart_outlined,
+      'Telemetria',
+      'Painel ao vivo, gráficos e gravação',
     ),
     (2, Icons.list_alt_outlined, 'Logs', 'Sessões gravadas e exportação'),
     (3, Icons.info_outline, 'Sobre', 'Equipe, recursos e download'),

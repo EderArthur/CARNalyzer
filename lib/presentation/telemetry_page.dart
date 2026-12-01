@@ -153,11 +153,15 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
   @override
   Widget build(BuildContext context) {
     final dashboard = widget.dashboard;
-    if (dashboard == null) return _buildTelemetry(context);
-    return AnimatedBuilder(
-      animation: dashboard,
-      builder: (context, _) => _buildTelemetry(context),
-    );
+    final conteudo = dashboard == null
+        ? _buildTelemetry(context)
+        : AnimatedBuilder(
+            animation: dashboard,
+            builder: (context, _) => _buildTelemetry(context),
+          );
+    // Sem seleção de texto aqui: assim o arrasto horizontal troca de aba em vez
+    // de iniciar uma seleção. São valores ao vivo, não há o que copiar.
+    return SelectionContainer.disabled(child: conteudo);
   }
 
   Widget _buildTelemetry(BuildContext context) {

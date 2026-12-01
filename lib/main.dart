@@ -53,6 +53,7 @@ part 'presentation/shared_widgets.dart';
 part 'presentation/home_menu.dart';
 part 'presentation/compare_page.dart';
 part 'presentation/termos_page.dart';
+part 'presentation/modo_direcao.dart';
 
 void main() {
   runApp(const AplicativoCARNalyzer());
@@ -194,6 +195,7 @@ class _AplicativoCARNalyzerState extends State<AplicativoCARNalyzer> {
             )
           : ShellPrincipal(
               abaInicial: 0,
+              abrirMenuAoIniciar: true,
               isDarkMode: isDarkMode,
               onThemeChanged: _atualizarTema,
               persistencia: _persistencia,
@@ -212,6 +214,7 @@ class ShellPrincipal extends StatefulWidget {
   final List<EntradaLog> logsIniciais;
   final bool iniciarSimulacao;
   final int abaInicial;
+  final bool abrirMenuAoIniciar;
   final VehicleNetworkProfile networkProfile;
   final Esp32BleClient? bleClient;
 
@@ -224,6 +227,7 @@ class ShellPrincipal extends StatefulWidget {
     required this.logsIniciais,
     this.iniciarSimulacao = false,
     this.abaInicial = 1,
+    this.abrirMenuAoIniciar = false,
     this.networkProfile = const Sear2NetworkProfile(),
     this.bleClient,
   });
@@ -253,6 +257,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   final TelemetrySimulator _simulator = TelemetrySimulator();
   bool _simulationEnabled = false;
   bool _simulacaoPausada = false;
+  bool _modoDirecao = false;
+  bool _fabDirecaoVisivel = true;
+  Timer? _fabTimer;
+  bool _menuVisivel = false;
   Completer<List<CodigoFalha>>? _leituraDtc;
   bool _modoDesenvolvedor = false;
   int _toquesVersao = 0;
@@ -286,6 +294,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     _canDecoder = CanTelemetryDecoder(widget.networkProfile);
     logs.addAll(widget.logsIniciais);
     if (widget.iniciarSimulacao) _alternarSimulacao();
+    _menuVisivel = widget.abrirMenuAoIniciar && !widget.iniciarSimulacao;
     final persistence = widget.persistencia;
     if (persistence == null) return;
 
@@ -710,8 +719,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         mostrarAviso(
           context,
           _modoDesenvolvedor
-              ? 'Faltam $faltam toques para desativar o modo desenvolvedor.'
-              : 'Faltam $faltam toques para ativar o modo desenvolvedor.',
+              ? 'Faltam $faltam toques para desativar o modo Entusiasta Automotivo.'
+              : 'Faltam $faltam toques para ativar o modo Entusiasta Automotivo.',
         );
       }
       return;
@@ -727,24 +736,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     mostrarAviso(
       context,
       ativo
-          ? 'Modo desenvolvedor ativado: a simulação está disponível no topo.'
-          : 'Modo desenvolvedor desativado.',
+          ? 'Modo Entusiasta Automotivo ativado: a simulação está disponível no topo.'
+          : 'Modo Entusiasta Automotivo desativado.',
       tipo: TipoAviso.sucesso,
     );
   }
 
   void _abrirMenu() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (routeContext) => MenuPrincipal(
-          onVersao: _tocarVersao,
-          onAbrir: (aba) {
-            Navigator.of(routeContext).pop();
-            setState(() => selected = aba);
-          },
-        ),
-      ),
-    );
+    setState(() => _menuVisivel = true);
   }
 
   void _deslizarAba(DragEndDetails details) {
@@ -752,6 +751,44 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     if (velocity.abs() < 350) return;
     final next = (selected + (velocity < 0 ? 1 : -1)).clamp(0, 3);
     if (next != selected) setState(() => selected = next);
+  }
+
+  void _entrarModoDirecao() {
+    setState(() => _modoDirecao = true);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  void _sairModoDirecao() {
+    setState(() => _modoDirecao = false);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  }
+
+  // Botao flutuante do Modo Direcao: some perto do fim da pagina e depois de
+  // alguns segundos parado; volta ao tocar a tela ou rolar.
+  bool _aoRolar(ScrollNotification n) {
+    if (selected != 1) return false;
+    if (axisDirectionToAxis(n.metrics.axisDirection) != Axis.vertical) {
+      return false;
+    }
+    final pertoDoFim = n.metrics.maxScrollExtent - n.metrics.pixels <= 90;
+    if (pertoDoFim) {
+      _fabTimer?.cancel();
+      if (_fabDirecaoVisivel) setState(() => _fabDirecaoVisivel = false);
+    } else {
+      _mostrarFabPorUmTempo();
+    }
+    return false;
+  }
+
+  void _mostrarFabPorUmTempo() {
+    if (selected != 1) return;
+    if (!_fabDirecaoVisivel) setState(() => _fabDirecaoVisivel = true);
+    _fabTimer?.cancel();
+    _fabTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && _fabDirecaoVisivel) {
+        setState(() => _fabDirecaoVisivel = false);
+      }
+    });
   }
 
   void atualizarLimites(LimitesAlerta limites) {
@@ -1122,6 +1159,36 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       (Icons.info_outline, Icons.info, 'Sobre'),
     ];
 
+    if (_modoDirecao) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _sairModoDirecao();
+        },
+        child: ModoDirecao(
+          telemetry: _telemetry,
+          statusText: statusText,
+          statusColor: statusColor,
+          onSair: _sairModoDirecao,
+        ),
+      );
+    }
+    if (_menuVisivel) {
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _menuVisivel = false);
+        },
+        child: MenuPrincipal(
+          onVersao: _tocarVersao,
+          onAbrir: (aba) => setState(() {
+            _menuVisivel = false;
+            selected = aba;
+            _fabDirecaoVisivel = true;
+          }),
+        ),
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -1132,8 +1199,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                 children: [
                   NavigationRail(
                     selectedIndex: selected,
-                    onDestinationSelected: (index) =>
-                        setState(() => selected = index),
+                    onDestinationSelected: (index) => setState(() {
+                      selected = index;
+                      _fabDirecaoVisivel = true;
+                    }),
                     labelType: NavigationRailLabelType.all,
                     leading: Padding(
                       padding: const EdgeInsets.only(top: 8, bottom: 16),
@@ -1156,17 +1225,64 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                     ],
                   ),
                   VerticalDivider(width: 1, color: palette.borda),
-                  Expanded(child: content),
+                  Expanded(
+                    child: Listener(
+                      onPointerDown: (_) => _mostrarFabPorUmTempo(),
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _aoRolar,
+                        child: content,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+            floatingActionButton: selected == 1
+                ? AnimatedScale(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutBack,
+                    scale: _fabDirecaoVisivel ? 0.85 : 0,
+                    child: FloatingActionButton.extended(
+                      onPressed: _entrarModoDirecao,
+                      backgroundColor: CoresAplicacao.surface,
+                      foregroundColor: CoresAplicacao.text,
+                      icon: const Icon(Icons.directions_car_filled_outlined),
+                      label: const Text('Modo Painel'),
+                    ),
+                  )
+                : null,
           );
         }
         return Scaffold(
-          body: SafeArea(child: content),
+          body: SafeArea(
+            child: Listener(
+              onPointerDown: (_) => _mostrarFabPorUmTempo(),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _aoRolar,
+                child: content,
+              ),
+            ),
+          ),
+          floatingActionButton: selected == 1
+              ? AnimatedScale(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutBack,
+                  scale: _fabDirecaoVisivel ? 0.85 : 0,
+                  child: FloatingActionButton.extended(
+                    onPressed: _entrarModoDirecao,
+                    backgroundColor: CoresAplicacao.surface,
+                    foregroundColor: CoresAplicacao.text,
+                    icon: const Icon(Icons.directions_car_filled_outlined),
+                    label: const Text('Modo Painel'),
+                  ),
+                )
+              : null,
           bottomNavigationBar: NavigationBar(
             selectedIndex: selected,
-            onDestinationSelected: (index) => setState(() => selected = index),
+            onDestinationSelected: (index) => setState(() {
+              selected = index;
+              _fabDirecaoVisivel = true;
+            }),
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: [
               for (final d in destinations)
@@ -1230,11 +1346,9 @@ class _FaixaStatus extends StatelessWidget {
             Icon(icon, size: 16, color: palette.textoSuave),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(
+              child: TextoRolante(
                 text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                estilo: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: palette.texto,
@@ -1753,11 +1867,9 @@ class SeloStatus extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
+            child: TextoRolante(
               text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              estilo: TextStyle(
                 color: color,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,

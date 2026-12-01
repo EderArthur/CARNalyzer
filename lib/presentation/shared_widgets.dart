@@ -14,7 +14,7 @@ void mostrarAviso(
     TipoAviso.erro => (Icons.error_outline, CoresAplicacao.red),
   };
   ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
+    ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
         content: Row(
@@ -373,6 +373,143 @@ class InfoChip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Texto de uma linha que rola (marquee) quando não cabe na largura disponível.
+/// Fica parado no começo por um tempo antes de rolar, para dar tempo de ler o
+/// início, e volta ao começo ao terminar. Se o texto couber, não anima.
+class TextoRolante extends StatefulWidget {
+  final String texto;
+  final TextStyle? estilo;
+  final Duration pausaInicial;
+  final Duration pausaFinal;
+  final double velocidade; // pixels por segundo
+
+  const TextoRolante(
+    this.texto, {
+    super.key,
+    this.estilo,
+    this.pausaInicial = const Duration(milliseconds: 1600),
+    this.pausaFinal = const Duration(milliseconds: 900),
+    this.velocidade = 34,
+  });
+
+  @override
+  State<TextoRolante> createState() => _TextoRolanteState();
+}
+
+class _TextoRolanteState extends State<TextoRolante>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controle = AnimationController(vsync: this);
+
+  @override
+  void dispose() {
+    _controle.dispose();
+    super.dispose();
+  }
+
+  void _configurar(int totalMs, bool precisaRolar) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!precisaRolar) {
+        _controle.stop();
+        return;
+      }
+      final novo = Duration(milliseconds: totalMs);
+      if (_controle.duration != novo) {
+        _controle.duration = novo;
+        _controle.repeat();
+      } else if (!_controle.isAnimating) {
+        _controle.repeat();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = widget.estilo ?? DefaultTextStyle.of(context).style;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final larguraMax = constraints.maxWidth;
+        final medida = TextPainter(
+          text: TextSpan(text: widget.texto, style: estilo),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+        )..layout();
+        final larguraTexto = medida.width;
+        final excesso = larguraTexto - larguraMax;
+
+        if (!larguraMax.isFinite || excesso <= 0.5) {
+          _configurar(0, false);
+          return Text(
+            widget.texto,
+            style: estilo,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+          );
+        }
+
+        final msRola = (excesso / widget.velocidade * 1000).round().clamp(
+          600,
+          8000,
+        );
+        final msVolta = (msRola / 2).round();
+        final total =
+            widget.pausaInicial.inMilliseconds +
+            msRola +
+            widget.pausaFinal.inMilliseconds +
+            msVolta;
+        _configurar(total, true);
+
+        final pInicio = widget.pausaInicial.inMilliseconds / total;
+        final pRola = msRola / total;
+        final pFim = widget.pausaFinal.inMilliseconds / total;
+        final pVolta = msVolta / total;
+
+        final anim = TweenSequence<double>([
+          TweenSequenceItem(tween: ConstantTween<double>(0), weight: pInicio),
+          TweenSequenceItem(
+            tween: Tween<double>(
+              begin: 0,
+              end: 1,
+            ).chain(CurveTween(curve: Curves.easeInOut)),
+            weight: pRola,
+          ),
+          TweenSequenceItem(tween: ConstantTween<double>(1), weight: pFim),
+          TweenSequenceItem(
+            tween: Tween<double>(
+              begin: 1,
+              end: 0,
+            ).chain(CurveTween(curve: Curves.easeInOut)),
+            weight: pVolta,
+          ),
+        ]).animate(_controle);
+
+        return ClipRect(
+          child: AnimatedBuilder(
+            animation: anim,
+            builder: (context, _) => Transform.translate(
+              offset: Offset(-excesso * anim.value, 0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: larguraTexto,
+                  child: Text(
+                    widget.texto,
+                    style: estilo,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

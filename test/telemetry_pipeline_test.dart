@@ -41,13 +41,15 @@ void main() {
                 as Map<String, dynamic>;
         final telemetry = Esp32Telemetry.fromJson(json);
         expect(json['source'], 'simulation');
-        expect(telemetry.speedKmh, inInclusiveRange(0, 100));
+        expect(telemetry.speedKmh, inInclusiveRange(0, 121));
         expect(telemetry.odometerKm, greaterThanOrEqualTo(lastOdometer));
         lastOdometer = telemetry.odometerKm;
         speeds.add(telemetry.speedKmh);
       }
-      expect(speeds[0], closeTo(speeds[120], 0.001));
-      expect(speeds[60], closeTo(100, 0.001));
+      final picoVelocidade = speeds.reduce((a, b) => a > b ? a : b);
+      expect(speeds.first, closeTo(0, 0.001));
+      expect(picoVelocidade, closeTo(120, 1));
+      expect(speeds.last, lessThan(20));
     },
   );
 

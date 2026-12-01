@@ -91,127 +91,131 @@ class _ComparacaoSessoesPageState extends State<ComparacaoSessoesPage> {
         backgroundColor: palette.fundo,
         surfaceTintColor: Colors.transparent,
       ),
-      body: SelectionArea(
-        child: ConteudoPagina(
-          maxWidth: 880,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              legenda(_corSessaoA, widget.a, 'A'),
-              const SizedBox(height: 6),
-              legenda(_corSessaoB, widget.b, 'B'),
-              const SizedBox(height: 14),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SegmentedButton<int>(
-                  segments: [
-                    for (var i = 0; i < _sinaisComparados.length; i++)
-                      ButtonSegment(
-                        value: i,
-                        label: Text(_sinaisComparados[i].nome),
-                      ),
-                  ],
-                  selected: {_sinal},
-                  onSelectionChanged: (v) => setState(() => _sinal = v.first),
-                ),
-              ),
-              const SizedBox(height: 12),
-              CartaoSecao(
-                title: '${sinal.nome} (${sinal.unidade})',
-                icon: Icons.stacked_line_chart,
-                child: SizedBox(
-                  height: 240,
-                  child:
-                      widget.a.telemetria.isEmpty && widget.b.telemetria.isEmpty
-                      ? Center(
-                          child: Text(
-                            'As duas sessões não têm leituras de telemetria.',
-                            style: TextStyle(color: palette.textoSuave),
-                          ),
-                        )
-                      : CustomPaint(
-                          size: Size.infinite,
-                          painter: _PintorComparacao(
-                            a: widget.a.telemetria,
-                            b: widget.b.telemetria,
-                            valor: sinal.valor,
-                            grade: palette.borda,
-                            texto: palette.textoSuave,
-                          ),
+      body: SafeArea(
+        top: false,
+        child: SelectionArea(
+          child: ConteudoPagina(
+            maxWidth: 880,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                legenda(_corSessaoA, widget.a, 'A'),
+                const SizedBox(height: 6),
+                legenda(_corSessaoB, widget.b, 'B'),
+                const SizedBox(height: 14),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SegmentedButton<int>(
+                    segments: [
+                      for (var i = 0; i < _sinaisComparados.length; i++)
+                        ButtonSegment(
+                          value: i,
+                          label: Text(_sinaisComparados[i].nome),
                         ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Eixo horizontal: segundos desde o início de cada gravação.',
-                style: TextStyle(color: palette.textoSuave, fontSize: 11),
-              ),
-              const SizedBox(height: 16),
-              Text('Resumo', style: titulo),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DataTable(
-                  headingRowColor: WidgetStatePropertyAll(
-                    palette.destaque.withValues(alpha: .12),
+                    ],
+                    selected: {_sinal},
+                    onSelectionChanged: (v) => setState(() => _sinal = v.first),
                   ),
-                  columns: const [
-                    DataColumn(label: Text('Sinal')),
-                    DataColumn(label: Text('Média A'), numeric: true),
-                    DataColumn(label: Text('Média B'), numeric: true),
-                    DataColumn(label: Text('Diferença'), numeric: true),
-                    DataColumn(label: Text('Máx. A'), numeric: true),
-                    DataColumn(label: Text('Máx. B'), numeric: true),
-                  ],
-                  rows: [
-                    for (final s in _sinaisComparados)
-                      () {
-                        final sa = _stats(widget.a, s);
-                        final sb = _stats(widget.b, s);
-                        final diff = sa == null || sb == null
-                            ? null
-                            : sb.media - sa.media;
-                        return DataRow(
-                          cells: [
-                            DataCell(Text('${s.nome} (${s.unidade})')),
-                            DataCell(Text(_f(sa?.media, s.casas))),
-                            DataCell(Text(_f(sb?.media, s.casas))),
-                            DataCell(
-                              Text(
-                                diff == null
-                                    ? '-'
-                                    : '${diff >= 0 ? '+' : ''}${_f(diff, s.casas)}',
-                              ),
-                            ),
-                            DataCell(Text(_f(sa?.max, s.casas))),
-                            DataCell(Text(_f(sb?.max, s.casas))),
-                          ],
-                        );
-                      }(),
-                    DataRow(
-                      cells: [
-                        const DataCell(Text('Duração (s)')),
-                        DataCell(Text('${widget.a.log.durationSeconds}')),
-                        DataCell(Text('${widget.b.log.durationSeconds}')),
-                        DataCell(
-                          Text(
-                            '${widget.b.log.durationSeconds - widget.a.log.durationSeconds >= 0 ? '+' : ''}'
-                            '${widget.b.log.durationSeconds - widget.a.log.durationSeconds}',
-                          ),
-                        ),
-                        const DataCell(Text('')),
-                        const DataCell(Text('')),
-                      ],
-                    ),
-                  ],
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Diferença = sessão B menos sessão A.',
-                style: TextStyle(color: palette.textoSuave, fontSize: 11),
-              ),
-            ],
+                const SizedBox(height: 12),
+                CartaoSecao(
+                  title: '${sinal.nome} (${sinal.unidade})',
+                  icon: Icons.stacked_line_chart,
+                  child: SizedBox(
+                    height: 240,
+                    child:
+                        widget.a.telemetria.isEmpty &&
+                            widget.b.telemetria.isEmpty
+                        ? Center(
+                            child: Text(
+                              'As duas sessões não têm leituras de telemetria.',
+                              style: TextStyle(color: palette.textoSuave),
+                            ),
+                          )
+                        : CustomPaint(
+                            size: Size.infinite,
+                            painter: _PintorComparacao(
+                              a: widget.a.telemetria,
+                              b: widget.b.telemetria,
+                              valor: sinal.valor,
+                              grade: palette.borda,
+                              texto: palette.textoSuave,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Eixo horizontal: segundos desde o início de cada gravação.',
+                  style: TextStyle(color: palette.textoSuave, fontSize: 11),
+                ),
+                const SizedBox(height: 16),
+                Text('Resumo', style: titulo),
+                const SizedBox(height: 8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DataTable(
+                    headingRowColor: WidgetStatePropertyAll(
+                      palette.destaque.withValues(alpha: .12),
+                    ),
+                    columns: const [
+                      DataColumn(label: Text('Sinal')),
+                      DataColumn(label: Text('Média A'), numeric: true),
+                      DataColumn(label: Text('Média B'), numeric: true),
+                      DataColumn(label: Text('Diferença'), numeric: true),
+                      DataColumn(label: Text('Máx. A'), numeric: true),
+                      DataColumn(label: Text('Máx. B'), numeric: true),
+                    ],
+                    rows: [
+                      for (final s in _sinaisComparados)
+                        () {
+                          final sa = _stats(widget.a, s);
+                          final sb = _stats(widget.b, s);
+                          final diff = sa == null || sb == null
+                              ? null
+                              : sb.media - sa.media;
+                          return DataRow(
+                            cells: [
+                              DataCell(Text('${s.nome} (${s.unidade})')),
+                              DataCell(Text(_f(sa?.media, s.casas))),
+                              DataCell(Text(_f(sb?.media, s.casas))),
+                              DataCell(
+                                Text(
+                                  diff == null
+                                      ? '-'
+                                      : '${diff >= 0 ? '+' : ''}${_f(diff, s.casas)}',
+                                ),
+                              ),
+                              DataCell(Text(_f(sa?.max, s.casas))),
+                              DataCell(Text(_f(sb?.max, s.casas))),
+                            ],
+                          );
+                        }(),
+                      DataRow(
+                        cells: [
+                          const DataCell(Text('Duração (s)')),
+                          DataCell(Text('${widget.a.log.durationSeconds}')),
+                          DataCell(Text('${widget.b.log.durationSeconds}')),
+                          DataCell(
+                            Text(
+                              '${widget.b.log.durationSeconds - widget.a.log.durationSeconds >= 0 ? '+' : ''}'
+                              '${widget.b.log.durationSeconds - widget.a.log.durationSeconds}',
+                            ),
+                          ),
+                          const DataCell(Text('')),
+                          const DataCell(Text('')),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Diferença = sessão B menos sessão A.',
+                  style: TextStyle(color: palette.textoSuave, fontSize: 11),
+                ),
+              ],
+            ),
           ),
         ),
       ),

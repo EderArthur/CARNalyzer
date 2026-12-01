@@ -330,6 +330,84 @@ _Plataforma get _plataformaAtual {
       : _Plataforma.outra;
 }
 
+/// Controlador único do download da atualização. Vive fora do ciclo de vida da
+/// tela, então o download continua mesmo se o usuário trocar de aba ou de app.
+class ControladorAtualizacao extends ChangeNotifier {
+  ControladorAtualizacao._();
+  static final ControladorAtualizacao instancia = ControladorAtualizacao._();
+
+  StreamSubscription<OtaEvent>? _sub;
+  double? progresso;
+  String? etapa;
+  String? erroDownload;
+
+  void baixar(String apkUrl, String paginaFallback) {
+    if (_sub != null) return;
+    erroDownload = null;
+    progresso = 0;
+    etapa = 'Baixando atualização...';
+    notifyListeners();
+    try {
+      _sub = OtaUpdate()
+          .execute(apkUrl, destinationFilename: 'carnalyzer.apk')
+          .listen(
+            (event) {
+              switch (event.status) {
+                case OtaStatus.DOWNLOADING:
+                  progresso = (double.tryParse(event.value ?? '') ?? 0) / 100;
+                  etapa = 'Baixando atualização...';
+                case OtaStatus.INSTALLING:
+                case OtaStatus.INSTALLATION_DONE:
+                  progresso = null;
+                  etapa = 'Confirme a instalação na tela do Android.';
+                case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
+                  _sub = null;
+                  progresso = null;
+                  etapa = null;
+                  erroDownload =
+                      'Permita que o CARNalyzer instale apps e toque em '
+                      'Atualizar de novo.';
+                case OtaStatus.CANCELED:
+                  _sub = null;
+                  progresso = null;
+                  etapa = null;
+                default:
+                  _sub = null;
+                  progresso = null;
+                  etapa = null;
+                  erroDownload =
+                      'Não foi possível baixar a atualização. Verifique a '
+                      'internet e tente de novo.';
+              }
+              notifyListeners();
+            },
+            onError: (Object error) {
+              debugPrint('Falha na atualização dentro do app: $error');
+              _sub = null;
+              progresso = null;
+              etapa = null;
+              notifyListeners();
+              _abrirPagina(paginaFallback);
+            },
+            onDone: () {
+              _sub = null;
+            },
+          );
+    } catch (error) {
+      debugPrint('Falha ao iniciar a atualização: $error');
+      _sub = null;
+      progresso = null;
+      etapa = null;
+      notifyListeners();
+      _abrirPagina(paginaFallback);
+    }
+  }
+
+  Future<void> _abrirPagina(String link) async {
+    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+  }
+}
+
 class CartaoDownload extends StatefulWidget {
   const CartaoDownload({super.key});
 
@@ -341,80 +419,17 @@ class _CartaoDownloadState extends State<CartaoDownload> {
   bool _verificando = false;
   VersaoPublicada? _ultima;
   String? _erro;
-  StreamSubscription<OtaEvent>? _download;
-  double? _progresso;
-  String? _etapa;
 
-  @override
-  void dispose() {
-    _download?.cancel();
-    super.dispose();
-  }
-
-  /// Baixa o APK dentro do app e abre o instalador do Android.
+  /// Dispara o download pelo controlador único, que continua mesmo se o
+  /// usuário trocar de tela ou de app.
   void _atualizar(VersaoPublicada versao) {
     final apk = versao.linkApk;
     if (apk == null) {
       _abrir(versao.linkPagina);
       return;
     }
-    setState(() {
-      _erro = null;
-      _progresso = 0;
-      _etapa = 'Baixando atualização...';
-    });
-    try {
-      _download = OtaUpdate()
-          .execute(apk, destinationFilename: 'carnalyzer.apk')
-          .listen(
-            (event) {
-              if (!mounted) return;
-              setState(() {
-                switch (event.status) {
-                  case OtaStatus.DOWNLOADING:
-                    _progresso =
-                        (double.tryParse(event.value ?? '') ?? 0) / 100;
-                    _etapa = 'Baixando atualização...';
-                  case OtaStatus.INSTALLING:
-                  case OtaStatus.INSTALLATION_DONE:
-                    _progresso = null;
-                    _etapa = 'Confirme a instalação na tela do Android.';
-                  case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
-                    _progresso = null;
-                    _etapa = null;
-                    _erro =
-                        'Permita que o CARNalyzer instale apps e toque em '
-                        'Atualizar de novo.';
-                  case OtaStatus.CANCELED:
-                    _progresso = null;
-                    _etapa = null;
-                  default:
-                    _progresso = null;
-                    _etapa = null;
-                    _erro =
-                        'Não foi possível baixar a atualização. Verifique a '
-                        'internet e tente de novo.';
-                }
-              });
-            },
-            onError: (Object error) {
-              debugPrint('Falha na atualização dentro do app: $error');
-              if (!mounted) return;
-              setState(() {
-                _progresso = null;
-                _etapa = null;
-              });
-              _abrir(versao.linkPagina);
-            },
-          );
-    } catch (error) {
-      debugPrint('Falha ao iniciar a atualização: $error');
-      setState(() {
-        _progresso = null;
-        _etapa = null;
-      });
-      _abrir(versao.linkPagina);
-    }
+    setState(() => _erro = null);
+    ControladorAtualizacao.instancia.baixar(apk, versao.linkPagina);
   }
 
   Future<void> _abrir(String link) async {
@@ -495,38 +510,66 @@ class _CartaoDownloadState extends State<CartaoDownload> {
               style: textoStyle,
             ),
             const SizedBox(height: 10),
-            if (_etapa != null) ...[
-              Text(_etapa!, style: textoStyle),
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: _progresso,
-                minHeight: 6,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              if (_progresso != null) ...[
-                const SizedBox(height: 4),
-                Text('${(_progresso! * 100).round()}%', style: textoStyle),
-              ],
-            ] else if (_ultima != null && _ultima!.maisNovaQueInstalada)
-              FilledButton.icon(
-                onPressed: () => _atualizar(_ultima!),
-                icon: const Icon(Icons.system_update, size: 18),
-                label: Text('Atualizar para ${_ultima!.versao}'),
-              )
-            else
-              OutlinedButton.icon(
-                onPressed: _verificando ? null : _verificar,
-                icon: _verificando
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+            ListenableBuilder(
+              listenable: ControladorAtualizacao.instancia,
+              builder: (context, _) {
+                final ctrl = ControladorAtualizacao.instancia;
+                if (ctrl.etapa != null) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(ctrl.etapa!, style: textoStyle),
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(
+                        value: ctrl.progresso,
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      if (ctrl.progresso != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          '${(ctrl.progresso! * 100).round()}%',
+                          style: textoStyle,
+                        ),
+                      ],
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ctrl.erroDownload != null) ...[
+                      Text(ctrl.erroDownload!, style: textoStyle),
+                      const SizedBox(height: 8),
+                    ],
+                    if (_ultima != null && _ultima!.maisNovaQueInstalada)
+                      FilledButton.icon(
+                        onPressed: () => _atualizar(_ultima!),
+                        icon: const Icon(Icons.system_update, size: 18),
+                        label: Text('Atualizar para ${_ultima!.versao}'),
                       )
-                    : const Icon(Icons.refresh, size: 18),
-                label: Text(
-                  _verificando ? 'Verificando...' : 'Verificar atualização',
-                ),
-              ),
+                    else
+                      OutlinedButton.icon(
+                        onPressed: _verificando ? null : _verificar,
+                        icon: _verificando
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.refresh, size: 18),
+                        label: Text(
+                          _verificando
+                              ? 'Verificando...'
+                              : 'Verificar atualização',
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
             if (_ultima != null && !_ultima!.maisNovaQueInstalada) ...[
               const SizedBox(height: 8),
               Row(

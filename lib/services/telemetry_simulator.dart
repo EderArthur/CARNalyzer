@@ -3,33 +3,61 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// Deterministic driving cycle. Uses the same wire protocol as the ESP32.
+/// Ciclo de condução determinístico. Usa o mesmo protocolo do ESP32.
 class TelemetrySimulator {
   Timer? _timer;
+
+  /// Intervalo entre amostras. Mais curto deixa o painel mais fluido.
+  static const int _intervaloMs = 350;
+
+  /// Duração do ciclo de velocidade (sobe e desce) em segundos.
+  static const double _cicloS = 90;
+
   double _odometer = 14285;
   int _sample = 0;
   double _lastSpeed = 0;
+  int _ultimoTsMs = 0;
+
+  /// RPM realista com marchas: sobe dentro da marcha e cai ao trocar,
+  /// sempre acompanhando a velocidade.
+  static const List<double> _limitesMarcha = [25, 45, 70, 100, 135, 220];
+
+  double _rpmPara(double velocidade) {
+    if (velocidade < 1) return 850;
+    var minimo = 0.0;
+    for (final maximo in _limitesMarcha) {
+      if (velocidade <= maximo) {
+        final fracao = (velocidade - minimo) / (maximo - minimo);
+        return 1300 + fracao * (4700 - 1300);
+      }
+      minimo = maximo;
+    }
+    return 4700;
+  }
 
   Uint8List nextPacket() {
-    final phase = (_sample % 120) / 120;
-    final speed = 100 * math.pow(math.sin(phase * math.pi), 2);
-    _lastSpeed = speed.toDouble();
-    _odometer += speed / 3600;
+    final tempoS = _sample * _intervaloMs / 1000;
+    final fase = (tempoS % _cicloS) / _cicloS;
+    final velocidade = (120 * math.pow(math.sin(fase * math.pi), 2)).toDouble();
+    _lastSpeed = velocidade;
+    _odometer += velocidade / 3600 * (_intervaloMs / 1000);
+    _ultimoTsMs = (tempoS * 1000).round();
     final payload = {
       'type': 'telemetry',
       'source': 'simulation',
-      'speedKmh': speed,
-      'rpm': 800 + speed * 32,
+      'speedKmh': velocidade,
+      'rpm': _rpmPara(velocidade),
       'odometerKm': _odometer,
-      'coolantTempC': 85 + 7 * math.sin(phase * math.pi),
-      'batteryVoltage': 14.1 + 0.15 * math.sin(phase * 2 * math.pi),
-      'timestampMs': _sample++ * 1000,
+      'coolantTempC': 88 + 6 * math.sin(fase * math.pi),
+      'batteryVoltage': 14.1 + 0.15 * math.sin(fase * 2 * math.pi),
+      'timestampMs': _ultimoTsMs,
     };
+    _sample++;
     return Uint8List.fromList(utf8.encode('${jsonEncode(payload)}\n'));
   }
 
-  /// Synthetic ABR_38D for exercising capture and wheel-speed decoding.
-  /// Never sent onto a physical vehicle bus.
+  /// ABR_38D sintético para exercitar captura e decodificação de velocidade.
+  /// Nunca é enviado a um barramento físico.
   Uint8List nextCanPacket() {
     final speedHex = (_lastSpeed * 100)
         .round()
@@ -37,7 +65,7 @@ class TelemetrySimulator {
         .padLeft(4, '0');
     return Uint8List.fromList(
       utf8.encode(
-        '${jsonEncode({'type': 'can_frame', 'source': 'simulation', 'timestampMs': (_sample - 1).clamp(0, _sample) * 1000, 'id': 0x38D, 'extended': false, 'rtr': false, 'dlc': 8, 'data': '${speedHex}000000000400'.toUpperCase()})}\n',
+        '${jsonEncode({'type': 'can_frame', 'source': 'simulation', 'timestampMs': _ultimoTsMs, 'id': 0x38D, 'extended': false, 'rtr': false, 'dlc': 8, 'data': '${speedHex}000000000400'.toUpperCase()})}\n',
       ),
     );
   }
@@ -49,7 +77,7 @@ class TelemetrySimulator {
     pause();
     onPacket(nextPacket());
     onPacket(nextCanPacket());
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timer = Timer.periodic(const Duration(milliseconds: _intervaloMs), (_) {
       onPacket(nextPacket());
       onPacket(nextCanPacket());
     });
@@ -67,5 +95,6 @@ class TelemetrySimulator {
     _odometer = 14285;
     _sample = 0;
     _lastSpeed = 0;
+    _ultimoTsMs = 0;
   }
 }
