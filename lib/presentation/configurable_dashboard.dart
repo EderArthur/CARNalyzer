@@ -213,6 +213,9 @@ class _DashboardSignalCard extends StatelessWidget {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: const Text('Indicador removido'),
+                // Com o botão Desfazer o aviso não sumiria sozinho.
+                persist: false,
+                duration: const Duration(seconds: 4),
                 action: SnackBarAction(
                   label: 'Desfazer',
                   onPressed: () {
@@ -638,6 +641,7 @@ class _DashboardCardEditorState extends State<_DashboardCardEditor> {
           key: form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 14,
             children: [
               TextFormField(
                 controller: title,

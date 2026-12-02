@@ -39,7 +39,7 @@ class DbcSignal {
       offset = (signal['offset'] as num).toDouble(),
       minimum = (signal['minimum'] as num?)?.toDouble(),
       maximum = (signal['maximum'] as num?)?.toDouble(),
-      unit = signal['unit'] as String,
+      unit = unidadeLegivel(signal['unit'] as String),
       comment = signal['comment'] as String,
       choices = Map<String, String>.from(signal['choices'] as Map),
       invalidValues = Set<String>.from(signal['invalidValues'] as List),
@@ -177,3 +177,35 @@ class DbcCatalog {
     return result;
   }
 }
+
+/*
+Unidades do DBC escritas do jeito que aparecem no app. O arquivo mistura
+inglês, francês e grafias diferentes ("Degree C", "Degré", "Km/h"), e "NA"
+ou "-" significam que o sinal não tem unidade.
+*/
+const _unidades = {
+  'NA': '',
+  '-': '',
+  'Degree C': '°C',
+  'DEGREE C': '°C',
+  'Degré': '°',
+  'Degree/s': '°/s',
+  'Degré/s': '°/s',
+  'Km': 'km',
+  'Km/h': 'km/h',
+  'rpm': 'RPM',
+  'KPa': 'kPa',
+  'm/s2': 'm/s²',
+  'W/m2': 'W/m²',
+  'Ohm': 'Ω',
+  'ohm': 'Ω',
+  'mOhm': 'mΩ',
+  'Hrs': 'h',
+  'mins': 'min',
+  'secs': 's',
+  'day': 'dia',
+  'Day': 'dia',
+  'Month': 'mês',
+};
+
+String unidadeLegivel(String unidade) => _unidades[unidade.trim()] ?? unidade;

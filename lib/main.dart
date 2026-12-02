@@ -892,6 +892,26 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     );
   }
 
+  /*
+  O botão do Modo Painel fica dentro do corpo da tela, e não no lugar do
+  botão flutuante do Scaffold. Assim os avisos aparecem embaixo de tudo, e
+  o botão some atrás da barra das abas.
+  */
+  Widget _comBotaoModoPainel(Widget corpo, {bool comBarraDeAbas = true}) {
+    final botao = _botaoModoPainel(comBarraDeAbas: comBarraDeAbas);
+    if (botao == null) return corpo;
+    return Stack(
+      children: [
+        Positioned.fill(child: corpo),
+        Positioned(
+          right: kFloatingActionButtonMargin,
+          bottom: kFloatingActionButtonMargin,
+          child: botao,
+        ),
+      ],
+    );
+  }
+
   void atualizarLimites(LimitesAlerta limites) {
     setState(() => _limites = limites);
     final persistence = widget.persistencia;
@@ -1374,65 +1394,68 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         final wide = constraints.maxWidth >= 900;
         if (wide) {
           return Scaffold(
-            body: SafeArea(
-              child: Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: selected,
-                    onDestinationSelected: (index) => setState(() {
-                      selected = index;
-                      _fabDirecaoVisivel = true;
-                      _noFimDaPagina = false;
-                      _agendarSumicoFab();
-                    }),
-                    labelType: NavigationRailLabelType.all,
-                    leading: Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 16),
-                      child: Tooltip(
-                        message: 'Menu inicial',
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: _abrirMenu,
-                          child: LogoCarnalyzer(size: 40, palette: palette),
+            body: _comBotaoModoPainel(
+              SafeArea(
+                child: Row(
+                  children: [
+                    NavigationRail(
+                      selectedIndex: selected,
+                      onDestinationSelected: (index) => setState(() {
+                        selected = index;
+                        _fabDirecaoVisivel = true;
+                        _noFimDaPagina = false;
+                        _agendarSumicoFab();
+                      }),
+                      labelType: NavigationRailLabelType.all,
+                      leading: Padding(
+                        padding: const EdgeInsets.only(top: 8, bottom: 16),
+                        child: Tooltip(
+                          message: 'Menu inicial',
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: _abrirMenu,
+                            child: LogoCarnalyzer(size: 40, palette: palette),
+                          ),
+                        ),
+                      ),
+                      destinations: [
+                        for (final d in destinations)
+                          NavigationRailDestination(
+                            icon: Icon(d.$1),
+                            selectedIcon: Icon(d.$2),
+                            label: Text(d.$3),
+                          ),
+                      ],
+                    ),
+                    VerticalDivider(width: 1, color: palette.borda),
+                    Expanded(
+                      child: Listener(
+                        onPointerDown: (_) => _mostrarFabPorUmTempo(),
+                        child: NotificationListener<ScrollNotification>(
+                          onNotification: _aoRolar,
+                          child: content,
                         ),
                       ),
                     ),
-                    destinations: [
-                      for (final d in destinations)
-                        NavigationRailDestination(
-                          icon: Icon(d.$1),
-                          selectedIcon: Icon(d.$2),
-                          label: Text(d.$3),
-                        ),
-                    ],
-                  ),
-                  VerticalDivider(width: 1, color: palette.borda),
-                  Expanded(
-                    child: Listener(
-                      onPointerDown: (_) => _mostrarFabPorUmTempo(),
-                      child: NotificationListener<ScrollNotification>(
-                        onNotification: _aoRolar,
-                        child: content,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              comBarraDeAbas: false,
             ),
-            floatingActionButton: _botaoModoPainel(comBarraDeAbas: false),
           );
         }
         return Scaffold(
-          body: SafeArea(
-            child: Listener(
-              onPointerDown: (_) => _mostrarFabPorUmTempo(),
-              child: NotificationListener<ScrollNotification>(
-                onNotification: _aoRolar,
-                child: content,
+          body: _comBotaoModoPainel(
+            SafeArea(
+              child: Listener(
+                onPointerDown: (_) => _mostrarFabPorUmTempo(),
+                child: NotificationListener<ScrollNotification>(
+                  onNotification: _aoRolar,
+                  child: content,
+                ),
               ),
             ),
           ),
-          floatingActionButton: _botaoModoPainel(),
           bottomNavigationBar: NavigationBar(
             selectedIndex: selected,
             onDestinationSelected: (index) => setState(() {

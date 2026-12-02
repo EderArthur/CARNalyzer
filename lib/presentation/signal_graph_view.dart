@@ -145,6 +145,7 @@ class _SignalGraphViewState extends State<SignalGraphView> {
           key: form,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 14,
             children: [
               Text(signal.name, maxLines: 2, overflow: TextOverflow.ellipsis),
               TextFormField(
