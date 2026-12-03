@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.carnalyzer"
-    compileSdk = flutter.compileSdkVersion
+    // O pacote de notificações exige compilar com o Android 37.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
