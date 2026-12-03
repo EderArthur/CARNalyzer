@@ -264,13 +264,14 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                 ),
               ),
               const SizedBox(height: 18),
-              if (widget.dashboard != null)
+              if (widget.dashboard != null) ...[
                 ConfigurableTelemetryDashboard(
                   analysis: widget.analysis,
                   controller: widget.dashboard!,
                   isDarkMode: widget.isDarkMode,
-                )
-              else ...[
+                ),
+                const SizedBox(height: 12),
+              ] else ...[
                 Row(
                   children: [
                     Expanded(

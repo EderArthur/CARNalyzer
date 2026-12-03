@@ -39,6 +39,7 @@ import 'services/ble_line_decoder.dart';
 import 'models/vehicle_network_profile.dart';
 import 'services/can_telemetry_decoder.dart';
 import 'services/live_frame_buffer.dart';
+import 'services/aviso_versao.dart';
 import 'presentation/live_frames_panel.dart';
 import 'presentation/painel_customizado.dart';
 import 'presentation/painel_veiculo.dart';
@@ -315,6 +316,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     if (persistence.termosAceitos != dataTermosUso) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _pedirAceiteTermos());
     }
+    AvisoVersao.pedidosNovidades.addListener(_abrirNovidades);
+    unawaited(_avisarVersaoNova(persistence));
     final vehicle = persistence.carregarVeiculo();
     brand = vehicle.brand;
     model = vehicle.model;
@@ -1091,8 +1094,29 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     }
   }
 
+  Future<void> _avisarVersaoNova(PersistenciaLocal persistencia) async {
+    await AvisoVersao.iniciar();
+    await AvisoVersao.verificar(
+      jaAvisada: persistencia.versaoAvisada,
+      salvarAvisada: persistencia.salvarVersaoAvisada,
+    );
+  }
+
+  /// Toque na notificação de versão nova: vai para Sobre e mostra as novidades.
+  void _abrirNovidades() {
+    if (!mounted) return;
+    setState(() {
+      selected = 3;
+      _menuVisivel = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(mostrarNovidades(context));
+    });
+  }
+
   @override
   void dispose() {
+    AvisoVersao.pedidosNovidades.removeListener(_abrirNovidades);
     _simulator.stop();
     _dashboard.dispose();
     _analysis.dispose();

@@ -137,7 +137,7 @@ class PaginaSobre extends StatelessWidget {
               child: RotuloCampo('BAIXAR O APP'),
             ),
             const SizedBox(height: 8),
-            const CartaoDownload(),
+            CartaoDownload(key: CartaoDownload.chave),
             const SizedBox(height: 20),
             const Align(
               alignment: Alignment.centerLeft,
@@ -433,6 +433,9 @@ class ControladorAtualizacao extends ChangeNotifier {
 class CartaoDownload extends StatefulWidget {
   const CartaoDownload({super.key});
 
+  /// Usada para rolar a tela Sobre até o download.
+  static final chave = GlobalKey();
+
   @override
   State<CartaoDownload> createState() => _CartaoDownloadState();
 }
@@ -719,4 +722,146 @@ class _PintorQr extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PintorQr oldDelegate) =>
       oldDelegate.image != image;
+}
+
+/*
+Novidades da última versão, abertas pela notificação de versão nova. A tela
+Sobre rola até o download antes, então ao fechar com o X o botão de
+atualizar já está à vista.
+*/
+Future<void> mostrarNovidades(BuildContext context) async {
+  // Já deixa o botão "Atualizar para" pronto no cartão de download.
+  final cartao = CartaoDownload.chave.currentState;
+  if (cartao is _CartaoDownloadState && !cartao._verificando) {
+    unawaited(cartao._verificar());
+  }
+  final alvo = CartaoDownload.chave.currentContext;
+  if (alvo != null) {
+    await Scrollable.ensureVisible(
+      alvo,
+      duration: const Duration(milliseconds: 400),
+      curve: Curves.easeOutCubic,
+      alignment: .15,
+    );
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => const _DialogoNovidades(),
+  );
+}
+
+class _DialogoNovidades extends StatefulWidget {
+  const _DialogoNovidades();
+
+  @override
+  State<_DialogoNovidades> createState() => _DialogoNovidadesState();
+}
+
+class _DialogoNovidadesState extends State<_DialogoNovidades> {
+  late final Future<VersaoPublicada> _versao = buscarUltimaVersao();
+
+  /*
+  Converte o markdown simples das notas. A parte de como instalar fica de
+  fora, porque o botão de atualizar está logo atrás.
+  */
+  List<Widget> _notas(String markdown, TextStyle? titulo) {
+    final itens = <Widget>[];
+    for (final linha in markdown.split(RegExp(r'\r?\n'))) {
+      final texto = linha.trim();
+      if (texto.isEmpty) continue;
+      if (texto.startsWith('#')) {
+        final nome = texto.replaceFirst(RegExp(r'^#+\s*'), '');
+        if (nome.toLowerCase().startsWith('como instalar')) break;
+        itens.add(
+          Padding(
+            padding: EdgeInsets.only(top: itens.isEmpty ? 0 : 14, bottom: 4),
+            child: Text(nome, style: titulo),
+          ),
+        );
+        continue;
+      }
+      final item = texto.startsWith('- ') || texto.startsWith('* ');
+      final limpo = (item ? texto.substring(2) : texto)
+          .replaceAll('**', '')
+          .replaceAll('`', '');
+      itens.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: item
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('•  '),
+                    Expanded(child: Text(limpo)),
+                  ],
+                )
+              : Text(limpo),
+        ),
+      );
+    }
+    return itens;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return AlertDialog(
+      titlePadding: const EdgeInsets.fromLTRB(24, 12, 8, 0),
+      title: FutureBuilder<VersaoPublicada>(
+        future: _versao,
+        builder: (context, snap) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                snap.hasData
+                    ? 'Novidades da ${snap.data!.versao}'
+                    : 'Novidades',
+              ),
+            ),
+            IconButton(
+              tooltip: 'Fechar',
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+      content: SizedBox(
+        width: 460,
+        child: FutureBuilder<VersaoPublicada>(
+          future: _versao,
+          builder: (context, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return const SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            final itens = snap.hasData
+                ? _notas(
+                    snap.data!.notas,
+                    tema.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  )
+                : const <Widget>[];
+            if (itens.isEmpty) {
+              return const Text(
+                'Tem uma versão nova do CARNalyzer. Feche este aviso e toque '
+                'em atualizar.',
+              );
+            }
+            return SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: itens,
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }

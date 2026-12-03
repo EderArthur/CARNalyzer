@@ -29,11 +29,35 @@ void mostrarAviso(
 }
 
 /// Área rolável centralizada com largura máxima, usada por todas as telas.
-class ConteudoPagina extends StatelessWidget {
+class ConteudoPagina extends StatefulWidget {
   final Widget child;
   final double maxWidth;
 
-  const ConteudoPagina({super.key, required this.child, this.maxWidth = 560});
+  /*
+  Deixa a barra de rolagem sempre visível, para textos longos em que não
+  daria para perceber que tem mais conteúdo embaixo.
+  */
+  final bool barraSempreVisivel;
+
+  const ConteudoPagina({
+    super.key,
+    required this.child,
+    this.maxWidth = 560,
+    this.barraSempreVisivel = false,
+  });
+
+  @override
+  State<ConteudoPagina> createState() => _ConteudoPaginaState();
+}
+
+class _ConteudoPaginaState extends State<ConteudoPagina> {
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,20 +67,29 @@ class ConteudoPagina extends StatelessWidget {
         final horizontal = compact ? 14.0 : 20.0;
         return ValueListenableBuilder<bool>(
           valueListenable: ZonaGestosProprios.pincaAtiva,
-          builder: (context, pinca, _) => SingleChildScrollView(
-            /*
-            Com dois dedos no gráfico, a página para de rolar e a pinça
-            fica com o gráfico.
-            */
-            physics: pinca ? const NeverScrollableScrollPhysics() : null,
-            padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth),
-                child: child,
+          builder: (context, pinca, _) {
+            final pagina = SingleChildScrollView(
+              controller: _rolagem,
+              /*
+              Com dois dedos no gráfico, a página para de rolar e a pinça
+              fica com o gráfico.
+              */
+              physics: pinca ? const NeverScrollableScrollPhysics() : null,
+              padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: widget.maxWidth),
+                  child: widget.child,
+                ),
               ),
-            ),
-          ),
+            );
+            if (!widget.barraSempreVisivel) return pagina;
+            return Scrollbar(
+              controller: _rolagem,
+              thumbVisibility: true,
+              child: pagina,
+            );
+          },
         );
       },
     );

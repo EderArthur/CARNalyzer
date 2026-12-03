@@ -86,6 +86,7 @@ class PaginaTermos extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ConteudoPagina(
+          barraSempreVisivel: true,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

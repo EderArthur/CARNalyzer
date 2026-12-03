@@ -150,7 +150,8 @@ const _composicoes = <EstiloPainel, List<_Posicao>>{
   ],
   EstiloPainel.linhaPerformance: [
     _Posicao(_Sinal.rpm, _Formato.arc, 12, 0, 76, 73),
-    _Posicao(_Sinal.gear, _Formato.gear, 43, 52, 14, 45),
+    // Quadro da marcha abaixo do "rpm" do arco, com a mesma base.
+    _Posicao(_Sinal.gear, _Formato.gear, 43, 58, 14, 39),
     _Posicao(_Sinal.speed, _Formato.plain, 3, 59, 35, 38),
     _Posicao(_Sinal.temp, _Formato.iron, 63, 61, 33, 31),
   ],

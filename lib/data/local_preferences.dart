@@ -26,6 +26,7 @@ class PersistenciaLocal {
   static const _estiloPainelKey = 'carnalyzer.painel.estilo';
   static const _termosKey = 'carnalyzer.termos.aceitos';
   static const _montadosKey = 'carnalyzer.painel.montados';
+  static const _versaoAvisadaKey = 'carnalyzer.versao.avisada';
 
   final SharedPreferences _preferences;
   Future<void> _saveQueue = Future<void>.value();
@@ -102,6 +103,14 @@ class PersistenciaLocal {
   Future<void> salvarPaineisMontados(String json) => _enqueueSave(
     'painéis montados',
     () => _preferences.setString(_montadosKey, json),
+  );
+
+  /// Última versão nova que já virou notificação, para não avisar de novo.
+  String? get versaoAvisada => _preferences.getString(_versaoAvisadaKey);
+
+  Future<void> salvarVersaoAvisada(String versao) => _enqueueSave(
+    'versão avisada',
+    () => _preferences.setString(_versaoAvisadaKey, versao),
   );
 
   /// Data da versão dos termos de uso que a pessoa aceitou por último.

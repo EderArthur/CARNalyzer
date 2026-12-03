@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.0.8';
+const versaoApp = '1.0.9';
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -14,7 +14,7 @@ const linkDownloadApp = 'https://github.com/$repositorioApp/releases/latest';
 const linkVersaoWeb = 'https://ederarthur.github.io/CARNalyzer/';
 
 /// Ative quando a versão web estiver publicada.
-const versaoWebPublicada = false;
+const versaoWebPublicada = true;
 
 /*
 Página que já começa a baixar o APK e mostra os detalhes da última versão.
@@ -32,10 +32,14 @@ class VersaoPublicada {
   final String linkPagina;
   final String? linkApk;
 
+  /// Texto das notas da versão no GitHub, em markdown.
+  final String notas;
+
   const VersaoPublicada({
     required this.versao,
     required this.linkPagina,
     this.linkApk,
+    this.notas = '',
   });
 
   bool get maisNovaQueInstalada => compararVersoes(versao, versaoApp) > 0;
@@ -101,6 +105,7 @@ Future<VersaoPublicada> buscarUltimaVersao({http.Client? client}) async {
           ? json['html_url'] as String
           : linkDownloadApp,
       linkApk: apk,
+      notas: json['body'] is String ? json['body'] as String : '',
     );
   } finally {
     if (client == null) c.close();
