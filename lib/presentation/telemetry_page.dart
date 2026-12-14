@@ -11,6 +11,9 @@ class PaginaTelemetria extends StatefulWidget {
   final Esp32Telemetry? telemetry;
   final DashboardController? dashboard;
   final LogAnalysisController? analysis;
+
+  /// Painel de instrumentos escolhido no Modo Painel, para o modo Simples.
+  final Widget? painelSimples;
   final VoidCallback onOpenLogs;
   final void Function(EntradaLog log) onLogRecorded;
   final VoidCallback? onToggleRecording;
@@ -29,6 +32,7 @@ class PaginaTelemetria extends StatefulWidget {
     this.telemetry,
     this.dashboard,
     this.analysis,
+    this.painelSimples,
     required this.onOpenLogs,
     required this.onLogRecorded,
     this.onToggleRecording,
@@ -269,6 +273,7 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                   analysis: widget.analysis,
                   controller: widget.dashboard!,
                   isDarkMode: widget.isDarkMode,
+                  painelSimples: widget.painelSimples,
                 ),
                 const SizedBox(height: 12),
               ] else ...[

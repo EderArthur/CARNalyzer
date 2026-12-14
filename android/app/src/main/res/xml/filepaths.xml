@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+Pastas que o instalador do Android pode ler pelo provedor de arquivos. A
+atualização dentro do app baixa o APK no cache do próprio app.
+-->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <files-path name="internal_apk_storage" path="ota_update/" />
+    <cache-path name="cache" path="." />
+    <files-path name="files" path="." />
 </paths>

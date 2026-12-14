@@ -61,6 +61,9 @@ class DashboardController extends ChangeNotifier {
   DbcCatalog? catalog;
   DashboardMode mode = DashboardMode.common;
   bool expertGraph = false;
+
+  /// No modo Simples, mostra o painel de instrumentos em vez dos cartões.
+  bool simplesComPainel = true;
   List<String> plotSignals = ['909:0:VITESSE_VEHICULE_ROUES'];
   final Map<String, int> plotColors = {
     '909:0:VITESSE_VEHICULE_ROUES': 0xFF58A6FF,
@@ -102,6 +105,7 @@ class DashboardController extends ChangeNotifier {
           }
           mode = DashboardMode.values.byName(config['mode'] as String);
           expertGraph = config['expertGraph'] == true;
+          simplesComPainel = config['simplesComPainel'] != false;
           if (config['plotSignals'] is List) {
             plotSignals = (config['plotSignals'] as List)
                 .whereType<String>()
@@ -181,6 +185,7 @@ class DashboardController extends ChangeNotifier {
   String get serialized => jsonEncode({
     'version': 1,
     'expertGraph': expertGraph,
+    'simplesComPainel': simplesComPainel,
     'plotSignals': plotSignals,
     'plotColors': plotColors,
     'mode': mode.name,
@@ -216,6 +221,11 @@ class DashboardController extends ChangeNotifier {
 
   void setExpertGraph(bool value) {
     expertGraph = value;
+    _changed();
+  }
+
+  void setSimplesComPainel(bool value) {
+    simplesComPainel = value;
     _changed();
   }
 

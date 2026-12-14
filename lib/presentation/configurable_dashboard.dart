@@ -4,11 +4,16 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
   final DashboardController controller;
   final bool isDarkMode;
   final LogAnalysisController? analysis;
+
+  /// Painel de instrumentos do modo Simples. Nulo mostra só os cartões.
+  final Widget? painelSimples;
+
   const ConfigurableTelemetryDashboard({
     super.key,
     required this.controller,
     required this.isDarkMode,
     this.analysis,
+    this.painelSimples,
   });
 
   @override
@@ -54,8 +59,33 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
+        if (controller.mode == DashboardMode.common &&
+            painelSimples != null) ...[
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(
+                value: true,
+                label: Text('Painel'),
+                icon: Icon(Icons.speed),
+              ),
+              ButtonSegment(
+                value: false,
+                label: Text('Cartões'),
+                icon: Icon(Icons.dashboard_outlined),
+              ),
+            ],
+            selected: {controller.simplesComPainel},
+            onSelectionChanged: (value) =>
+                controller.setSimplesComPainel(value.single),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (controller.mode == DashboardMode.expert && controller.expertGraph)
           SignalGraphView(controller: controller, analysis: analysis)
+        else if (controller.mode == DashboardMode.common &&
+            painelSimples != null &&
+            controller.simplesComPainel)
+          painelSimples!
         else ...[
           Row(
             children: [
