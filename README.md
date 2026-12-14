@@ -5,10 +5,13 @@ ESP32 (via Bluetooth) e mostra os sinais em tempo real no celular, grava
 sessões e exporta os dados para análise. Feito em Flutter, roda no Android e no
 navegador, e guarda tudo localmente, sem servidor.
 
-> **Baixar o app (Android):** pegue o `carnalyzer.apk` na
+> **Baixar o app (Android):** abra a
+> [página de download](https://ederarthur.github.io/CARNalyzer/baixar/) no
+> celular, ou pegue o `carnalyzer.apk` na
 > [página de versões](https://github.com/EderArthur/CARNalyzer/releases/latest).
-> Já tem o app? Ele avisa e instala atualizações sozinho em **Sobre →
-> Verificar atualização**.
+> Já tem o app? Ele avisa quando sai uma versão nova e atualiza em **Sobre →
+> Verificar atualização**. No iPhone e no computador, use a
+> [versão web](https://ederarthur.github.io/CARNalyzer/).
 
 A tela **Telemetria** possui modos **Simples** e **Expert**, com configuração
 persistida de cartões. O DBC fornecido está incorporado ao app: no modo expert,
@@ -156,6 +159,13 @@ Testes do repositório:
 ```bash
 flutter test test/banco_dados_local_test.dart
 ```
+
+## Monetização (piloto)
+
+No Android, as telas Logs e Sobre mostram um banner de teste do AdMob, nunca
+durante uma gravação. Os planos Pro e Kit aparecem só como proposta, sem
+cobrança. Veja o [guia da monetização](docs/monetizacao.md), com as regras do
+banner e como medir eCPM, conversão do teste e ARPU.
 
 ## Executar
 

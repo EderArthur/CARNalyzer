@@ -1,6 +1,6 @@
 part of '../main.dart';
 
-const dataTermosUso = '30/11/2026';
+const dataTermosUso = '14/12/2026';
 
 /// Seções dos termos de uso exibidos a partir da tela Sobre.
 const secoesTermosUso = <(String, String)>[
@@ -34,13 +34,29 @@ const secoesTermosUso = <(String, String)>[
   (
     '5. Dados e privacidade',
     'As sessões gravadas ficam salvas apenas no seu aparelho, em um banco '
-        'SQLite local. O aplicativo não envia seus dados para servidores. O '
-        'acesso à internet é usado somente para verificar e baixar novas '
-        'versões no GitHub. Os arquivos exportados (PDF, Excel, CSV, ASC e '
-        'JSON) ficam sob sua responsabilidade.',
+        'SQLite local. O aplicativo não envia suas sessões, logs, arquivos '
+        'ou dados do veículo para servidores. O acesso à internet é usado '
+        'para verificar e baixar novas versões no GitHub e, no Android, para '
+        'os anúncios descritos abaixo. Os arquivos exportados (PDF, Excel, '
+        'CSV, ASC e JSON) ficam sob sua responsabilidade.',
   ),
   (
-    '6. Precisão das informações',
+    '6. Anúncios',
+    'No aplicativo Android, as telas Logs e Sobre mostram um banner do '
+        'Google AdMob. Nesta fase piloto, o banner usa apenas anúncios de '
+        'teste do Google. Ele não aparece na Telemetria, no Modo Painel, na '
+        'tela Veículo, na comparação de sessões, nos termos nem durante uma '
+        'gravação, e a versão web não tem anúncios. Para mostrar o banner, o '
+        'SDK do Google coleta dados do aparelho, como o identificador de '
+        'publicidade, o endereço IP e informações de uso dos anúncios, '
+        'conforme a política de privacidade do Google. Quando a lei exige, o '
+        'app pede seu consentimento antes do primeiro anúncio, e você pode '
+        'rever essa escolha em Sobre, na seção Planos. O identificador de '
+        'publicidade pode ser redefinido ou desativado nas configurações do '
+        'Android.',
+  ),
+  (
+    '7. Precisão das informações',
     'Os valores são decodificados a partir do arquivo DBC do veículo e podem '
         'conter diferenças em relação aos instrumentos originais, '
         'principalmente em variantes ainda não validadas. O aplicativo não '
@@ -48,26 +64,26 @@ const secoesTermosUso = <(String, String)>[
         'profissional. Os dados do modo de simulação são fictícios.',
   ),
   (
-    '7. Limitação de responsabilidade',
+    '8. Limitação de responsabilidade',
     'O CARNalyzer é fornecido no estado em que se encontra, sem garantias de '
         'funcionamento contínuo ou livre de erros. A equipe não se '
         'responsabiliza por danos ao veículo, ao aparelho ou a terceiros '
         'decorrentes do uso inadequado do aplicativo ou do módulo.',
   ),
   (
-    '8. Marcas',
+    '9. Marcas',
     'Nomes de fabricantes, modelos de veículos e ferramentas citados no '
         'aplicativo pertencem aos seus respectivos donos e são usados apenas '
         'para identificação.',
   ),
   (
-    '9. Alterações',
+    '10. Alterações',
     'Estes termos podem ser atualizados junto com novas versões do '
         'aplicativo. A data da última atualização aparece no topo desta '
         'página.',
   ),
   (
-    '10. Contato',
+    '11. Contato',
     'Dúvidas, sugestões e problemas podem ser enviados pelo repositório do '
         'projeto no GitHub: github.com/EderArthur/CARNalyzer.',
   ),
@@ -186,6 +202,7 @@ class _DialogoAceiteTermos extends StatelessWidget {
     'Nada de mexer no celular dirigindo. Quem usa o app é o passageiro, ou o carro fica parado.',
     'Conecte o módulo só em carro que você tem autorização para usar.',
     'Suas sessões ficam salvas só no seu aparelho.',
+    'No Android, Logs e Sobre mostram um banner de teste do Google, nunca durante uma gravação.',
     'É um projeto acadêmico em evolução: confira os dados antes de decidir qualquer coisa com base neles.',
   ];
 
@@ -198,13 +215,13 @@ class _DialogoAceiteTermos extends StatelessWidget {
       child: AlertDialog(
         icon: const Icon(Icons.handshake_outlined),
         title: const Text('Antes de começar'),
-        content: SingleChildScrollView(
+        content: _RolagemComBarra(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Para usar o CARNalyzer, você precisa concordar com os termos de uso. O resumo é este:',
+                'Para usar o CARNalyzer, você precisa concordar com os termos de uso. Os pontos principais:',
               ),
               const SizedBox(height: 12),
               for (final item in _resumo)
@@ -257,4 +274,38 @@ class _DialogoAceiteTermos extends StatelessWidget {
       ),
     );
   }
+}
+
+/*
+Rolagem com a barra sempre visível. Em telas mais baixas o resumo dos
+termos não cabe inteiro, e sem a barra não dá para perceber que continua.
+*/
+class _RolagemComBarra extends StatefulWidget {
+  const _RolagemComBarra({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_RolagemComBarra> createState() => _RolagemComBarraState();
+}
+
+class _RolagemComBarraState extends State<_RolagemComBarra> {
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _rolagem,
+    thumbVisibility: true,
+    child: SingleChildScrollView(
+      controller: _rolagem,
+      padding: const EdgeInsets.only(right: 10),
+      child: widget.child,
+    ),
+  );
 }

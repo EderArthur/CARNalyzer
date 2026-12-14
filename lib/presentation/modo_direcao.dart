@@ -798,32 +798,54 @@ class _LeituraPequena extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(
-            rotulo,
-            style: const TextStyle(
-              color: Color(0xFF7D828C),
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.5,
+          Flexible(
+            child: Text(
+              rotulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF7D828C),
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
             ),
           ),
-          const Spacer(),
-          Text(
-            valor,
-            style: TextStyle(
-              color: cor,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            unidade,
-            style: const TextStyle(
-              color: Color(0xFF7D828C),
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 8),
+          /*
+          Números grandes, como o hodômetro no celular em pé, diminuem a
+          fonte para caber no espaço em vez de passar da borda.
+          */
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    valor,
+                    style: TextStyle(
+                      color: cor,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    unidade,
+                    style: const TextStyle(
+                      color: Color(0xFF7D828C),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

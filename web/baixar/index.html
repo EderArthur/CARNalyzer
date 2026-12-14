@@ -57,6 +57,13 @@
     .notas code { background: #1c2130; padding: 1px 5px; border-radius: 5px; }
     .versao { color: var(--suave); font-size: 14px; margin: 0 0 12px; }
     .aviso { color: var(--suave); font-size: 13px; line-height: 1.45; }
+    .plano { margin-top: 14px; }
+    .plano p { color: #d6d9e0; margin: 4px 0 0; line-height: 1.45; font-size: 14px; }
+    .selo {
+      font-size: 11px; font-weight: 700; color: var(--suave);
+      border: 1px solid var(--borda); border-radius: 8px; padding: 1px 7px;
+    }
+    .selo.ativo { color: #3ddc84; border-color: #3ddc84; }
   </style>
 </head>
 <body>
@@ -85,6 +92,29 @@
     <p class="versao" id="versao">Carregando os detalhes da última versão...</p>
     <div class="notas" id="notas"></div>
     <a class="botao secundario" id="release" href="#">Ver a versão no GitHub</a>
+  </div>
+
+  <div class="cartao planos">
+    <p class="estado">Gratuito, Pro e Kit</p>
+    <p class="versao">O app segue gratuito. Pro e Kit ainda são propostas.</p>
+    <div class="plano">
+      <b>Gratuito</b> <span class="selo ativo">Disponível</span>
+      <p>Tudo o que o app já faz hoje, inclusive comparação de sessões e
+      exportação em PDF, Excel e CSV. No Android, as telas Logs e Sobre
+      mostram um banner de teste.</p>
+    </div>
+    <div class="plano">
+      <b>Pro</b> <span class="selo">Proposta</span>
+      <p>R$ 14,90 por mês ou R$ 119,90 por ano, com teste gratuito de 7 dias.
+      Sem anúncios e com recursos de análise profissional a validar.</p>
+    </div>
+    <div class="plano">
+      <b>Kit e equipes</b> <span class="selo">Proposta</span>
+      <p>Módulo pronto com o firmware gravado e licenças para equipes
+      universitárias, oficinas e instituições.</p>
+    </div>
+    <p class="aviso">Valores de referência, sujeitos a validação. Não há
+    compra nem assinatura nesta versão.</p>
   </div>
 
   <p class="aviso">

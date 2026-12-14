@@ -1,12 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import 'atualizacao_app.dart';
+import 'atualizador.dart';
 
 /*
-Aviso de versão nova. Ao abrir o app no Android, consulta a última versão
-publicada e, se for mais nova que a instalada, mostra uma notificação uma
-vez por versão. Tocar na notificação abre a tela Sobre com as novidades.
+Aviso de versão nova. Ao abrir o app no Android (e ao voltar para ele),
+consulta a última versão publicada e, se for mais nova que a instalada,
+mostra uma notificação uma vez por versão. Tocar na notificação abre a tela
+Sobre com as novidades.
 */
 class AvisoVersao {
   AvisoVersao._();
@@ -46,8 +47,9 @@ class AvisoVersao {
   }) async {
     if (!suportado) return;
     try {
-      final ultima = await buscarUltimaVersao();
-      if (!ultima.maisNovaQueInstalada || ultima.versao == jaAvisada) return;
+      // Também começa o download no Wi-Fi, sem abrir o instalador.
+      final ultima = await Atualizador.instancia.verificar();
+      if (ultima == null || ultima.versao == jaAvisada) return;
       await _notificacoes
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin

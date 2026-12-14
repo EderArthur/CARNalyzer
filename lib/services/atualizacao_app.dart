@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.0.9';
+const versaoApp = '1.1.0';
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -35,11 +35,15 @@ class VersaoPublicada {
   /// Texto das notas da versão no GitHub, em markdown.
   final String notas;
 
+  /// Tamanho do APK em bytes, para conferir o download.
+  final int? tamanhoApk;
+
   const VersaoPublicada({
     required this.versao,
     required this.linkPagina,
     this.linkApk,
     this.notas = '',
+    this.tamanhoApk,
   });
 
   bool get maisNovaQueInstalada => compararVersoes(versao, versaoApp) > 0;
@@ -64,13 +68,18 @@ int compararVersoes(String a, String b) {
 }
 
 /// Consulta a última versão publicada nas Releases do GitHub.
-Future<VersaoPublicada> buscarUltimaVersao({http.Client? client}) async {
+/// Com [versao], consulta essa versão específica em vez da última.
+Future<VersaoPublicada> buscarUltimaVersao({
+  http.Client? client,
+  String? versao,
+}) async {
   final c = client ?? http.Client();
+  final caminho = versao == null ? 'latest' : 'tags/v$versao';
   try {
     final response = await c
         .get(
           Uri.parse(
-            'https://api.github.com/repos/$repositorioApp/releases/latest',
+            'https://api.github.com/repos/$repositorioApp/releases/$caminho',
           ),
           headers: {'Accept': 'application/vnd.github+json'},
         )
@@ -88,6 +97,7 @@ Future<VersaoPublicada> buscarUltimaVersao({http.Client? client}) async {
       throw const FormatException('Resposta inválida do GitHub.');
     }
     String? apk;
+    int? tamanho;
     final assets = json['assets'];
     if (assets is List) {
       for (final asset in assets) {
@@ -95,6 +105,7 @@ Future<VersaoPublicada> buscarUltimaVersao({http.Client? client}) async {
             '${asset['name']}'.toLowerCase().endsWith('.apk') &&
             asset['browser_download_url'] is String) {
           apk = asset['browser_download_url'] as String;
+          tamanho = asset['size'] is int ? asset['size'] as int : null;
           break;
         }
       }
@@ -106,6 +117,7 @@ Future<VersaoPublicada> buscarUltimaVersao({http.Client? client}) async {
           : linkDownloadApp,
       linkApk: apk,
       notas: json['body'] is String ? json['body'] as String : '',
+      tamanhoApk: tamanho,
     );
   } finally {
     if (client == null) c.close();

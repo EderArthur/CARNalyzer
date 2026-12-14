@@ -73,6 +73,7 @@ class PaginaSobre extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 19),
+            CartaoVersaoNova(key: CartaoVersaoNova.chave),
             CartaoInformativo(
               child: Column(
                 children: [
@@ -138,6 +139,13 @@ class PaginaSobre extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             CartaoDownload(key: CartaoDownload.chave),
+            const SizedBox(height: 20),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: RotuloCampo('PLANOS'),
+            ),
+            const SizedBox(height: 8),
+            const CartaoPlanos(),
             const SizedBox(height: 20),
             const Align(
               alignment: Alignment.centerLeft,
@@ -273,15 +281,26 @@ class LinhaEquipe extends StatelessWidget {
               ),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(role, style: TextStyle(color: mutedColor, fontSize: 13)),
-          const Spacer(),
-          Text(
-            name,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
+          Flexible(
+            child: Text(
+              role,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: mutedColor, fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -330,106 +349,6 @@ _Plataforma get _plataformaAtual {
       : _Plataforma.outra;
 }
 
-/// Controlador único do download da atualização. Vive fora do ciclo de vida da
-/// tela, então o download continua mesmo se o usuário trocar de aba ou de app.
-class ControladorAtualizacao extends ChangeNotifier {
-  ControladorAtualizacao._();
-  static final ControladorAtualizacao instancia = ControladorAtualizacao._();
-
-  StreamSubscription<OtaEvent>? _sub;
-  double? progresso;
-  String? etapa;
-  String? erroDownload;
-
-  void baixar(String apkUrl, String paginaFallback) {
-    if (_sub != null) return;
-    erroDownload = null;
-    progresso = 0;
-    etapa = 'Baixando atualização...';
-    notifyListeners();
-    try {
-      _sub = OtaUpdate()
-          .execute(apkUrl, destinationFilename: 'carnalyzer.apk')
-          .listen(
-            (event) {
-              switch (event.status) {
-                case OtaStatus.DOWNLOADING:
-                  progresso = (double.tryParse(event.value ?? '') ?? 0) / 100;
-                  etapa = 'Baixando atualização...';
-                case OtaStatus.INSTALLING:
-                case OtaStatus.INSTALLATION_DONE:
-                  progresso = null;
-                  etapa = 'Confirme a instalação na tela do Android.';
-                  _esperarVoltaDoInstalador();
-                case OtaStatus.PERMISSION_NOT_GRANTED_ERROR:
-                  _sub = null;
-                  progresso = null;
-                  etapa = null;
-                  erroDownload =
-                      'Permita que o CARNalyzer instale apps e toque em '
-                      'Atualizar de novo.';
-                case OtaStatus.CANCELED:
-                  _sub = null;
-                  progresso = null;
-                  etapa = null;
-                default:
-                  _sub = null;
-                  progresso = null;
-                  etapa = null;
-                  erroDownload =
-                      'Não foi possível baixar a atualização. Verifique a '
-                      'internet e tente de novo.';
-              }
-              notifyListeners();
-            },
-            onError: (Object error) {
-              debugPrint('Falha na atualização dentro do app: $error');
-              _sub = null;
-              progresso = null;
-              etapa = null;
-              notifyListeners();
-              _abrirPagina(paginaFallback);
-            },
-            onDone: () {
-              _sub = null;
-            },
-          );
-    } catch (error) {
-      debugPrint('Falha ao iniciar a atualização: $error');
-      _sub = null;
-      progresso = null;
-      etapa = null;
-      notifyListeners();
-      _abrirPagina(paginaFallback);
-    }
-  }
-
-  AppLifecycleListener? _volta;
-
-  /*
-  O Android não avisa quando a instalação é cancelada. Se o app voltar para
-  a frente, a instalação não aconteceu (instalada, o app teria reiniciado),
-  então o cartão volta ao normal e dá para tentar de novo.
-  */
-  void _esperarVoltaDoInstalador() {
-    _volta ??= AppLifecycleListener(
-      onResume: () {
-        _volta?.dispose();
-        _volta = null;
-        _sub?.cancel();
-        _sub = null;
-        progresso = null;
-        etapa = null;
-        notifyListeners();
-      },
-    );
-  }
-
-  Future<void> _abrirPagina(String link) async {
-    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
-  }
-}
-
 class CartaoDownload extends StatefulWidget {
   const CartaoDownload({super.key});
 
@@ -441,21 +360,8 @@ class CartaoDownload extends StatefulWidget {
 }
 
 class _CartaoDownloadState extends State<CartaoDownload> {
-  bool _verificando = false;
-  VersaoPublicada? _ultima;
+  bool _consultou = false;
   String? _erro;
-
-  /// Dispara o download pelo controlador único, que continua mesmo se o
-  /// usuário trocar de tela ou de app.
-  void _atualizar(VersaoPublicada versao) {
-    final apk = versao.linkApk;
-    if (apk == null) {
-      _abrir(versao.linkPagina);
-      return;
-    }
-    setState(() => _erro = null);
-    ControladorAtualizacao.instancia.baixar(apk, versao.linkPagina);
-  }
 
   Future<void> _abrir(String link) async {
     final opened = await launchUrl(
@@ -472,14 +378,10 @@ class _CartaoDownloadState extends State<CartaoDownload> {
   }
 
   Future<void> _verificar() async {
-    setState(() {
-      _verificando = true;
-      _erro = null;
-    });
+    setState(() => _erro = null);
     try {
-      final ultima = await buscarUltimaVersao();
-      if (!mounted) return;
-      setState(() => _ultima = ultima);
+      await Atualizador.instancia.verificar(forcar: true);
+      if (mounted) setState(() => _consultou = true);
     } catch (error) {
       debugPrint('Não foi possível verificar atualizações: $error');
       if (!mounted) return;
@@ -488,8 +390,6 @@ class _CartaoDownloadState extends State<CartaoDownload> {
             ? error.message
             : 'Sem conexão com o GitHub. Verifique a internet e tente de novo.',
       );
-    } finally {
-      if (mounted) setState(() => _verificando = false);
     }
   }
 
@@ -536,79 +436,56 @@ class _CartaoDownloadState extends State<CartaoDownload> {
             ),
             const SizedBox(height: 10),
             ListenableBuilder(
-              listenable: ControladorAtualizacao.instancia,
+              listenable: Atualizador.instancia,
               builder: (context, _) {
-                final ctrl = ControladorAtualizacao.instancia;
-                if (ctrl.etapa != null) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(ctrl.etapa!, style: textoStyle),
-                      const SizedBox(height: 6),
-                      LinearProgressIndicator(
-                        value: ctrl.progresso,
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      if (ctrl.progresso != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          '${(ctrl.progresso! * 100).round()}%',
-                          style: textoStyle,
-                        ),
-                      ],
-                    ],
+                final atualizador = Atualizador.instancia;
+                final nova = atualizador.disponivel;
+                if (nova != null) {
+                  return Text(
+                    'A versão ${nova.versao} está disponível. Use o aviso no '
+                    'topo desta tela para atualizar.',
+                    style: textoStyle,
                   );
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (ctrl.erroDownload != null) ...[
-                      Text(ctrl.erroDownload!, style: textoStyle),
-                      const SizedBox(height: 8),
-                    ],
-                    if (_ultima != null && _ultima!.maisNovaQueInstalada)
-                      FilledButton.icon(
-                        onPressed: () => _atualizar(_ultima!),
-                        icon: const Icon(Icons.system_update, size: 18),
-                        label: Text('Atualizar para ${_ultima!.versao}'),
-                      )
-                    else
-                      OutlinedButton.icon(
-                        onPressed: _verificando ? null : _verificar,
-                        icon: _verificando
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.refresh, size: 18),
-                        label: Text(
-                          _verificando
-                              ? 'Verificando...'
-                              : 'Verificar atualização',
-                        ),
+                    OutlinedButton.icon(
+                      onPressed: atualizador.verificando ? null : _verificar,
+                      icon: atualizador.verificando
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh, size: 18),
+                      label: Text(
+                        atualizador.verificando
+                            ? 'Verificando...'
+                            : 'Verificar atualização',
                       ),
+                    ),
+                    if (_consultou && _erro == null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline,
+                            color: CoresAplicacao.green,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Você está na versão mais recente.',
+                            style: textoStyle,
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 );
               },
             ),
-            if (_ultima != null && !_ultima!.maisNovaQueInstalada) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.check_circle_outline,
-                    color: CoresAplicacao.green,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                  Text('Você está na versão mais recente.', style: textoStyle),
-                ],
-              ),
-            ],
             if (_erro != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -726,22 +603,22 @@ class _PintorQr extends CustomPainter {
 
 /*
 Novidades da última versão, abertas pela notificação de versão nova. A tela
-Sobre rola até o download antes, então ao fechar com o X o botão de
-atualizar já está à vista.
+Sobre volta para o topo, onde fica o aviso da versão nova, e a janela já
+traz o botão "Atualizar agora".
 */
 Future<void> mostrarNovidades(BuildContext context) async {
-  // Já deixa o botão "Atualizar para" pronto no cartão de download.
-  final cartao = CartaoDownload.chave.currentState;
-  if (cartao is _CartaoDownloadState && !cartao._verificando) {
-    unawaited(cartao._verificar());
+  if (Atualizador.instancia.disponivel == null) {
+    try {
+      await Atualizador.instancia.verificar(forcar: true);
+    } catch (_) {}
   }
-  final alvo = CartaoDownload.chave.currentContext;
+  final alvo = CartaoVersaoNova.chave.currentContext;
   if (alvo != null) {
     await Scrollable.ensureVisible(
       alvo,
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeOutCubic,
-      alignment: .15,
+      alignment: .1,
     );
   }
   if (!context.mounted) return;
@@ -751,15 +628,29 @@ Future<void> mostrarNovidades(BuildContext context) async {
   );
 }
 
+/// Na primeira abertura depois de atualizar, mostra o que mudou.
+Future<void> mostrarNovidadesDaVersaoInstalada(BuildContext context) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) =>
+          const _DialogoNovidades(versao: versaoApp, podeAtualizar: false),
+    );
+
 class _DialogoNovidades extends StatefulWidget {
-  const _DialogoNovidades();
+  const _DialogoNovidades({this.versao, this.podeAtualizar = true});
+
+  /// Versão das notas. Nula mostra a última publicada.
+  final String? versao;
+  final bool podeAtualizar;
 
   @override
   State<_DialogoNovidades> createState() => _DialogoNovidadesState();
 }
 
 class _DialogoNovidadesState extends State<_DialogoNovidades> {
-  late final Future<VersaoPublicada> _versao = buscarUltimaVersao();
+  late final Future<VersaoPublicada> _versao = buscarUltimaVersao(
+    versao: widget.versao,
+  );
 
   /*
   Converte o markdown simples das notas. A parte de como instalar fica de
@@ -814,7 +705,9 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
           children: [
             Expanded(
               child: Text(
-                snap.hasData
+                !widget.podeAtualizar
+                    ? 'Novidades desta versão'
+                    : snap.hasData
                     ? 'Novidades da ${snap.data!.versao}'
                     : 'Novidades',
               ),
@@ -847,9 +740,10 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
                   )
                 : const <Widget>[];
             if (itens.isEmpty) {
-              return const Text(
-                'Tem uma versão nova do CARNalyzer. Feche este aviso e toque '
-                'em atualizar.',
+              return Text(
+                widget.podeAtualizar
+                    ? 'Tem uma versão nova do CARNalyzer.'
+                    : 'Você está na versão $versaoApp do CARNalyzer.',
               );
             }
             return SingleChildScrollView(
@@ -862,6 +756,305 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
           },
         ),
       ),
+      actions: [
+        if (widget.podeAtualizar &&
+            Atualizador.suportado &&
+            Atualizador.instancia.disponivel != null)
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context).pop();
+              unawaited(Atualizador.instancia.atualizarAgora());
+            },
+            icon: const Icon(Icons.system_update, size: 18),
+            label: const Text('Atualizar agora'),
+          ),
+      ],
     );
   }
+}
+
+/*
+Situação da versão nova e os botões para atualizar. O mesmo controlador
+serve o aviso de Sobre, o do menu inicial e a janela de novidades, então
+todos mostram o mesmo andamento.
+*/
+class PainelAtualizacao extends StatelessWidget {
+  const PainelAtualizacao({super.key, required this.versao});
+
+  final VersaoPublicada versao;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PaletaApp.of(context);
+    final textoStyle = TextStyle(color: palette.textoSuave, fontSize: 12);
+    return ListenableBuilder(
+      listenable: Atualizador.instancia,
+      builder: (context, _) {
+        final atualizador = Atualizador.instancia;
+        final etapa = atualizador.etapa;
+        final tamanho = versao.tamanhoApk == null
+            ? ''
+            : ' (cerca de ${(versao.tamanhoApk! / 1048576).round()} MB)';
+        final situacao = switch (etapa) {
+          EtapaAtualizacao.baixando =>
+            atualizador.instalaAoTerminar
+                ? 'Baixando. O instalador abre quando terminar.'
+                : 'Baixando em segundo plano.',
+          EtapaAtualizacao.pronta =>
+            'Pronta para instalar. Já foi baixada, a instalação abre na hora.',
+          EtapaAtualizacao.abrindoInstalador =>
+            'Confirme a instalação na tela do Android.',
+          EtapaAtualizacao.nenhuma =>
+            'O download começa quando você tocar em atualizar$tamanho.',
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(situacao, style: textoStyle),
+            if (etapa == EtapaAtualizacao.baixando) ...[
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: atualizador.progresso,
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ],
+            if (atualizador.erro != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                atualizador.erro!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                FilledButton.icon(
+                  onPressed:
+                      etapa == EtapaAtualizacao.abrindoInstalador ||
+                          (etapa == EtapaAtualizacao.baixando &&
+                              atualizador.instalaAoTerminar)
+                      ? null
+                      : atualizador.atualizarAgora,
+                  icon: const Icon(Icons.system_update, size: 18),
+                  label: const Text('Atualizar agora'),
+                ),
+                TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => const _DialogoNovidades(),
+                  ),
+                  child: const Text('Novidades'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Aviso de versão nova no topo de Sobre e no menu inicial.
+class CartaoVersaoNova extends StatelessWidget {
+  const CartaoVersaoNova({super.key});
+
+  /// Usada para a tela Sobre voltar até o aviso.
+  static final chave = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Atualizador.suportado) return const SizedBox.shrink();
+    final palette = PaletaApp.of(context);
+    return ListenableBuilder(
+      listenable: Atualizador.instancia,
+      builder: (context, _) {
+        final nova = Atualizador.instancia.disponivel;
+        if (nova == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: CartaoInformativo(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.new_releases_outlined, color: palette.destaque),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Versão ${nova.versao} disponível',
+                        style: TextStyle(
+                          color: palette.texto,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                PainelAtualizacao(versao: nova),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/*
+Proposta comercial da Sprint 5, mostrada só como informação. Nada aqui
+cobra, libera ou bloqueia recurso: todos os recursos atuais continuam
+gratuitos e as ofertas pagas estão identificadas como propostas.
+*/
+class CartaoPlanos extends StatelessWidget {
+  const CartaoPlanos({super.key});
+
+  static const _planos = [
+    (
+      'Gratuito',
+      'Disponível',
+      'Tudo o que o app já faz hoje, incluindo comparação de sessões e '
+          'exportação em PDF, Excel e CSV. No Android, Logs e Sobre mostram '
+          'um banner de teste.',
+    ),
+    (
+      'Pro',
+      'Proposta',
+      'R\$ 14,90 por mês ou R\$ 119,90 por ano, com teste gratuito de 7 '
+          'dias. Sem anúncios e com recursos de análise profissional ainda '
+          'a validar.',
+    ),
+    (
+      'Kit e equipes',
+      'Proposta',
+      'Módulo pronto com o firmware gravado e licenças para equipes '
+          'universitárias, oficinas e instituições.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return CartaoInformativo(
+      padding: EdgeInsets.zero,
+      // Material próprio para o toque do ExpansionTile aparecer sobre o cartão.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            leading: const Icon(
+              Icons.workspace_premium_outlined,
+              color: CoresAplicacao.orange,
+            ),
+            title: const Text(
+              'Gratuito, Pro e Kit',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            ),
+            subtitle: Text(
+              'O app segue gratuito. Pro e Kit ainda são propostas.',
+              style: TextStyle(color: esquema.onSurfaceVariant, fontSize: 12),
+            ),
+            children: [
+              for (final (nome, situacao, texto) in _planos)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            nome,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: situacao == 'Proposta'
+                                    ? esquema.outline
+                                    : CoresAplicacao.green,
+                              ),
+                            ),
+                            child: Text(
+                              situacao,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: situacao == 'Proposta'
+                                    ? esquema.onSurfaceVariant
+                                    : CoresAplicacao.green,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        texto,
+                        style: TextStyle(
+                          color: esquema.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 10),
+              Text(
+                'Valores de referência, sujeitos a validação. Não há compra nem '
+                'assinatura dentro do app nesta versão.',
+                style: TextStyle(color: esquema.onSurfaceVariant, fontSize: 11),
+              ),
+              const _BotaoPrivacidadeAnuncios(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Aparece só onde a lei pede um jeito de rever o consentimento de anúncios.
+class _BotaoPrivacidadeAnuncios extends StatefulWidget {
+  const _BotaoPrivacidadeAnuncios();
+
+  @override
+  State<_BotaoPrivacidadeAnuncios> createState() =>
+      _BotaoPrivacidadeAnunciosState();
+}
+
+class _BotaoPrivacidadeAnunciosState extends State<_BotaoPrivacidadeAnuncios> {
+  late final Future<bool> _necessario = PrivacidadeAnuncios.opcoesNecessarias();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+    future: _necessario,
+    builder: (context, snap) => snap.data != true
+        ? const SizedBox.shrink()
+        : Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: PrivacidadeAnuncios.mostrarOpcoes,
+              icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+              label: const Text('Privacidade dos anúncios'),
+            ),
+          ),
+  );
 }

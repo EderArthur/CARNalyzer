@@ -7,7 +7,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:ota_update/ota_update.dart';
 import 'package:qr/qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
@@ -40,6 +39,9 @@ import 'models/vehicle_network_profile.dart';
 import 'services/can_telemetry_decoder.dart';
 import 'services/live_frame_buffer.dart';
 import 'services/aviso_versao.dart';
+import 'services/atualizador.dart';
+import 'services/anuncios_config.dart';
+import 'presentation/anuncios/banner_piloto.dart';
 import 'presentation/live_frames_panel.dart';
 import 'presentation/painel_customizado.dart';
 import 'presentation/painel_veiculo.dart';
@@ -271,6 +273,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   bool _termosRecusados = false;
   Timer? _fabTimer;
   bool _menuVisivel = false;
+  AppLifecycleListener? _aoVoltar;
   Completer<List<CodigoFalha>>? _leituraDtc;
   bool _modoDesenvolvedor = false;
   int _toquesVersao = 0;
@@ -313,11 +316,29 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     _modoDesenvolvedor = persistence.modoDesenvolvedor;
     _escolhaPainel = EscolhaPainel.ler(persistence.estiloPainel);
     _paineisMontados = _lerPaineisMontados(persistence.paineisMontados);
-    if (persistence.termosAceitos != dataTermosUso) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _pedirAceiteTermos());
-    }
+    final precisaAceite = persistence.termosAceitos != dataTermosUso;
+    /*
+    Quem já usava o app e acabou de atualizar vê as novidades desta versão
+    na primeira abertura, depois do aceite dos termos se ele for pedido.
+    */
+    final versaoAnterior =
+        persistence.versaoAberta ??
+        (persistence.termosAceitos != null ? 'anterior' : null);
+    final acabouDeAtualizar =
+        versaoAnterior != null && versaoAnterior != versaoApp;
+    unawaited(persistence.salvarVersaoAberta(versaoApp));
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (precisaAceite) await _pedirAceiteTermos();
+      if (acabouDeAtualizar && mounted && !_termosRecusados) {
+        await mostrarNovidadesDaVersaoInstalada(context);
+      }
+    });
     AvisoVersao.pedidosNovidades.addListener(_abrirNovidades);
     unawaited(_avisarVersaoNova(persistence));
+    // Ao voltar para o app, confere de novo (no máximo a cada 30 minutos).
+    _aoVoltar = AppLifecycleListener(
+      onResume: () => unawaited(_avisarVersaoNova(persistence)),
+    );
     final vehicle = persistence.carregarVeiculo();
     brand = vehicle.brand;
     model = vehicle.model;
@@ -1116,6 +1137,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   @override
   void dispose() {
+    _aoVoltar?.dispose();
     AvisoVersao.pedidosNovidades.removeListener(_abrirNovidades);
     _simulator.stop();
     _dashboard.dispose();
@@ -1413,6 +1435,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         ),
       );
     }
+    final bannerVisivel = bannerPermitido(aba: selected, gravando: isRecording);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -1453,12 +1476,19 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                     ),
                     VerticalDivider(width: 1, color: palette.borda),
                     Expanded(
-                      child: Listener(
-                        onPointerDown: (_) => _mostrarFabPorUmTempo(),
-                        child: NotificationListener<ScrollNotification>(
-                          onNotification: _aoRolar,
-                          child: content,
-                        ),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Listener(
+                              onPointerDown: (_) => _mostrarFabPorUmTempo(),
+                              child: NotificationListener<ScrollNotification>(
+                                onNotification: _aoRolar,
+                                child: content,
+                              ),
+                            ),
+                          ),
+                          BannerPiloto(visivel: bannerVisivel),
+                        ],
                       ),
                     ),
                   ],
@@ -1480,22 +1510,32 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               ),
             ),
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: selected,
-            onDestinationSelected: (index) => setState(() {
-              selected = index;
-              _fabDirecaoVisivel = true;
-              _noFimDaPagina = false;
-              _agendarSumicoFab();
-            }),
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            destinations: [
-              for (final d in destinations)
-                NavigationDestination(
-                  icon: Icon(d.$1),
-                  selectedIcon: Icon(d.$2),
-                  label: d.$3,
-                ),
+          /*
+          Banner do piloto acima da barra das abas, só em Logs e Sobre e
+          nunca durante uma gravação.
+          */
+          bottomNavigationBar: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BannerPiloto(visivel: bannerVisivel),
+              NavigationBar(
+                selectedIndex: selected,
+                onDestinationSelected: (index) => setState(() {
+                  selected = index;
+                  _fabDirecaoVisivel = true;
+                  _noFimDaPagina = false;
+                  _agendarSumicoFab();
+                }),
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                destinations: [
+                  for (final d in destinations)
+                    NavigationDestination(
+                      icon: Icon(d.$1),
+                      selectedIcon: Icon(d.$2),
+                      label: d.$3,
+                    ),
+                ],
+              ),
             ],
           ),
         );

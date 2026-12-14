@@ -65,6 +65,7 @@ class MenuPrincipal extends StatelessWidget {
                   style: TextStyle(color: palette.textoSuave, fontSize: 14),
                 ),
                 const SizedBox(height: 28),
+                const CartaoVersaoNova(),
                 for (final (aba, icon, titulo, descricao) in _itens) ...[
                   _BotaoMenu(
                     icon: icon,

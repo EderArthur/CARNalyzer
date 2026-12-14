@@ -4,6 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:carnalyzer/data/banco_dados_local.dart';
+import 'package:carnalyzer/presentation/anuncios/banner_piloto.dart';
 import 'package:carnalyzer/main.dart';
 import 'package:carnalyzer/models/entrada_log.dart';
 import 'package:carnalyzer/models/frame_can.dart';
@@ -146,6 +147,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('GRAVANDO'), findsOneWidget);
+    // Gravando, Logs não mostra o banner do piloto.
+    expect(
+      tester.widget<BannerPiloto>(find.byType(BannerPiloto)).visivel,
+      isFalse,
+    );
 
     await tester.tap(find.text('Veículo'));
     await tester.pumpAndSettle();

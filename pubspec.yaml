@@ -1,7 +1,7 @@
 name: carnalyzer
 description: CARNalyzer - Stellantis Test Tool
 publish_to: "none"
-version: 1.0.9+10
+version: 1.1.0+11
 
 environment:
   sdk: ">=3.12.0 <4.0.0"
@@ -24,8 +24,11 @@ dependencies:
   pdf: ^3.13.1
   qr: ^3.0.3
   http: ^1.6.0
-  ota_update: ^7.1.0
   flutter_local_notifications: ^23.0.4
+  google_mobile_ads: ^9.3.0
+  open_filex: ^5.0.0
+  connectivity_plus: ^7.3.2
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:
