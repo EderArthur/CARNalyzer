@@ -230,3 +230,13 @@ na rede permanece como evolução futura.
 As telas estão em `lib/presentation`, o tema em `lib/core`, as preferências e o
 SQLite em `lib/data`, os contratos em `lib/models` e os serviços de transporte,
 simulação e interpretação em `lib/services`. A coordenação permanece em `main.dart`.
+
+### Conexão pelo cabo USB (Android)
+
+Além do Bluetooth, o app Android conecta ao ESP32 pelo cabo USB, com um cabo
+ou adaptador OTG. Em **Veículo**, toque em **Conectar via cabo USB** e permita
+o acesso ao USB quando o Android pedir. O firmware
+`examples/esp32_can_ble_carnalyzer` manda pela serial as mesmas linhas JSON do
+Bluetooth, a **921600 bit/s**; o app ignora as linhas de texto que não são
+JSON. Para ver também uma linha legível de cada frame no monitor serial,
+compile com `CARNALYZER_SERIAL_DEBUG` igual a 1.

@@ -16,6 +16,18 @@
 #define CAN_RX_GPIO GPIO_NUM_4
 #define CAN_BITRATE 500000UL
 
+// 1 imprime também uma linha legível de cada frame (começa com #). O app
+// ignora essas linhas, mas elas dobram o volume da serial.
+// Velocidade da serial USB. Precisa ser a mesma do app (921600). Um carro
+// manda centenas de frames por segundo, e 115200 não daria conta.
+#ifndef SERIAL_BAUD
+#define SERIAL_BAUD 921600
+#endif
+
+#ifndef CARNALYZER_SERIAL_DEBUG
+#define CARNALYZER_SERIAL_DEBUG 0
+#endif
+
 static const char *DEVICE_NAME = "CARNalyzer-ESP32";
 static const char *SERVICE_UUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
 static const char *COMMAND_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
@@ -179,7 +191,10 @@ void sendFrameOverBle(const String &payload) {
 }
 
 void printFrameToSerial(const twai_message_t &frame, const String &payload) {
-  Serial.printf("CAN ID=0x%lX %s RTR=%u DLC=%u DATA=",
+  // Mesma linha JSON do Bluetooth: o app lê os dados pelo cabo USB.
+  Serial.println(payload);
+#if CARNALYZER_SERIAL_DEBUG
+  Serial.printf("# CAN ID=0x%lX %s RTR=%u DLC=%u DATA=",
                 static_cast<unsigned long>(frame.identifier),
                 frame.extd ? "EXT" : "STD", frame.rtr ? 1 : 0,
                 frame.data_length_code);
@@ -192,12 +207,13 @@ void printFrameToSerial(const twai_message_t &frame, const String &payload) {
     }
   }
   Serial.println();
+#endif
 
   if (deviceConnected) sendFrameOverBle(payload);
 }
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(SERIAL_BAUD);
 #if !CARNALYZER_SIMULATION
   canBleQueue = xQueueCreate(CAN_BLE_QUEUE_LENGTH, sizeof(CapturedCanFrame));
   if (canBleQueue == nullptr) {

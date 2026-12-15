@@ -9,6 +9,10 @@ class PaginaVeiculo extends StatefulWidget {
   final bool isRecording;
   final ValueChanged<bool> onThemeChanged;
   final VoidCallback? onConnect;
+
+  /// Conexão pelo cabo USB (só no Android). Nula esconde o botão.
+  final VoidCallback? onConnectUsb;
+  final bool viaUsb;
   final bool isConnecting;
   final String? deviceName;
   final VoidCallback? onToggleRecording;
@@ -27,6 +31,8 @@ class PaginaVeiculo extends StatefulWidget {
     this.isRecording = false,
     required this.onThemeChanged,
     required this.onConnect,
+    this.onConnectUsb,
+    this.viaUsb = false,
     this.isConnecting = false,
     this.deviceName,
     this.onToggleRecording,
@@ -362,7 +368,11 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
                             const SizedBox(height: 3),
                             Text(
                               connected
-                                  ? 'ESP32 conectado por Bluetooth Low Energy'
+                                  ? widget.viaUsb
+                                        ? 'ESP32 conectado pelo cabo USB'
+                                        : 'ESP32 conectado por Bluetooth Low Energy'
+                                  : widget.onConnectUsb != null
+                                  ? 'Ligue o ESP32 e ative o Bluetooth, ou use o cabo USB'
                                   : 'Ligue o ESP32 e ative o Bluetooth',
                               style: TextStyle(
                                 color: palette.textoSuave,
@@ -408,6 +418,19 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
                             ),
                           ),
                   ),
+                  if (!connected && widget.onConnectUsb != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: widget.isConnecting
+                            ? null
+                            : widget.onConnectUsb,
+                        icon: const Icon(Icons.usb, size: 18),
+                        label: const Text('CONECTAR VIA CABO USB'),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

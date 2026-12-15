@@ -73,6 +73,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Telemetria'));
       await tester.pumpAndSettle();
+      // O Fastback tem painel próprio; aqui o teste confere os cartões.
+      await tester.tap(find.text('Cartões'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('INICIAR'));
       await tester.tap(find.text('INICIAR'));
       await flush(tester);

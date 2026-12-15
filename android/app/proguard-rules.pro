@@ -17,3 +17,6 @@
 -keep class androidx.javascriptengine.** { *; }
 -keep class androidx.webkit.** { *; }
 -keep class com.google.android.gms.internal.ads.** { *; }
+
+# Drivers da serial USB (conexão do ESP32 pelo cabo), carregados por reflexão.
+-keep class dev.bessems.usbserial.** { *; }

@@ -33,6 +33,11 @@ void main() {
       ),
     );
 
+    // O Fastback tem painel próprio, que aparece no lugar dos cartões.
+    await tester.pumpAndSettle();
+    expect(find.byType(PainelTelemetriaSimples), findsOneWidget);
+    await tester.tap(find.text('Cartões'));
+    await tester.pumpAndSettle();
     expect(find.text('RPM MOTOR'), findsOneWidget);
   });
 

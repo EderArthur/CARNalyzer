@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:qr/qr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_ble/universal_ble.dart';
+import 'package:usb_serial/usb_serial.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'data/banco_dados_local.dart';
@@ -33,6 +34,7 @@ import 'models/entrada_log.dart';
 import 'models/frame_can.dart';
 import 'models/frame_telemetria.dart';
 import 'services/esp32_ble_client.dart';
+import 'services/esp32_usb_client.dart';
 import 'services/telemetry_simulator.dart';
 import 'services/ble_line_decoder.dart';
 import 'models/vehicle_network_profile.dart';
@@ -40,6 +42,7 @@ import 'services/can_telemetry_decoder.dart';
 import 'services/live_frame_buffer.dart';
 import 'services/aviso_versao.dart';
 import 'services/atualizador.dart';
+import 'services/recursos.dart';
 import 'services/anuncios_config.dart';
 import 'presentation/anuncios/banner_piloto.dart';
 import 'presentation/live_frames_panel.dart';
@@ -290,6 +293,13 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   EntradaLog? _activeLog;
   bool _frameSaveErrorShown = false;
   BleDevice? _connectedDevice;
+  final Esp32UsbClient _usbClient = Esp32UsbClient();
+
+  /// Conectado ao ESP32 pelo cabo USB, e não pelo Bluetooth.
+  bool _viaUsb = false;
+
+  String? get _nomeDispositivo =>
+      _viaUsb ? _usbClient.nome : _connectedDevice?.name;
   Esp32Telemetry? _telemetry;
   LimitesAlerta _limites = const LimitesAlerta();
   StreamSubscription<Uint8List>? _telemetrySubscription;
@@ -412,10 +422,108 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     }
   }
 
+  /*
+  Conexão pelo cabo USB (OTG). Usa o mesmo caminho dos dados do Bluetooth:
+  as linhas chegam pela serial e passam pelo mesmo decodificador.
+  */
+  Future<void> conectarUsb() async {
+    if (_isConnecting) return;
+    if (_simulationEnabled) {
+      if (isRecording || _isStartingRecording) {
+        _mostrarErroBluetooth(
+          'Finalize a gravação simulada antes de conectar o ESP32.',
+        );
+        return;
+      }
+      _alternarSimulacao();
+    }
+    if (connected) {
+      await _disconnectEsp32();
+      return;
+    }
+    setState(() => _isConnecting = true);
+    try {
+      final dispositivos = await _usbClient.dispositivos();
+      if (!mounted) return;
+      if (dispositivos.isEmpty) {
+        throw StateError(
+          'Nenhum aparelho USB encontrado. Ligue o ESP32 no celular com um '
+          'cabo ou adaptador OTG.',
+        );
+      }
+      final escolhido = dispositivos.length == 1
+          ? dispositivos.first
+          : await showDialog<UsbDevice>(
+              context: context,
+              builder: (context) => SimpleDialog(
+                title: const Text('Escolha o ESP32'),
+                children: [
+                  for (final d in dispositivos)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(context, d),
+                      child: Text(
+                        d.productName ?? d.manufacturerName ?? d.deviceName,
+                      ),
+                    ),
+                ],
+              ),
+            );
+      if (escolhido == null || !mounted) return;
+      final dados = await _usbClient.conectar(escolhido);
+      if (!mounted) {
+        await _usbClient.desconectar();
+        return;
+      }
+      setState(() {
+        connected = true;
+        _viaUsb = true;
+        _deviceSimulation = false;
+        _connectedDevice = null;
+        _telemetry = null;
+        _lineDecoder.reset();
+        _canDecoder.reset();
+        _dashboard.clearReadings();
+      });
+      _telemetrySubscription = dados.listen(
+        _receberTelemetria,
+        onError: _onErroTelemetria,
+      );
+      _connectionSubscription = _usbClient.conexao.listen(
+        _onEstadoConexao,
+        onError: _onErroTelemetria,
+      );
+      _telemetryWatchdog = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted &&
+            _telemetry != null &&
+            _lastTelemetry.elapsed.inSeconds >= 5) {
+          _canDecoder.reset();
+          setState(() => _telemetry = null);
+        }
+      });
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Não foi possível conectar ao ESP32 por USB: $error\n$stackTrace',
+      );
+      await _usbClient.desconectar();
+      _mostrarErroBluetooth(
+        error is StateError
+            ? error.message
+            : 'Não foi possível conectar ao ESP32 pelo cabo USB.',
+      );
+    } finally {
+      if (mounted) setState(() => _isConnecting = false);
+    }
+  }
+
   Future<void> _disconnectEsp32() async {
     setState(() => _isConnecting = true);
     _disconnectRequested = true;
     try {
+      if (_viaUsb) {
+        await _usbClient.desconectar();
+        _limparEstadoConexao();
+        return;
+      }
       await _bleClient.disconnect();
       _limparEstadoConexao();
     } catch (error, stackTrace) {
@@ -429,6 +537,10 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   Future<void> _disconnectOnDispose() async {
     try {
+      if (_viaUsb) {
+        await _usbClient.desconectar();
+        return;
+      }
       await _bleClient.disconnect();
     } catch (error, stackTrace) {
       debugPrint('Erro ao encerrar BLE durante dispose: $error\n$stackTrace');
@@ -450,6 +562,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     if (mounted) {
       setState(() {
         connected = false;
+        _viaUsb = false;
         _deviceSimulation = false;
         _telemetry = null;
       });
@@ -458,14 +571,21 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   void _onEstadoConexao(bool isConnected) {
     if (!isConnected && mounted && connected && !_disconnectRequested) {
-      _limparEstadoConexao();
+      final usb = _viaUsb;
       unawaited(_disconnectOnDispose());
-      _mostrarErroBluetooth('A conexão Bluetooth com o ESP32 foi encerrada.');
+      _limparEstadoConexao();
+      _mostrarErroBluetooth(
+        usb
+            ? 'O cabo USB do ESP32 foi desconectado.'
+            : 'A conexão Bluetooth com o ESP32 foi encerrada.',
+      );
     }
   }
 
   void _receberTelemetria(Uint8List chunk) {
     for (final line in _lineDecoder.add(chunk)) {
+      // Pela serial também chegam mensagens de texto do firmware; só os JSON valem.
+      if (!line.startsWith('{')) continue;
       _processarLinhaTelemetria(line);
     }
   }
@@ -720,7 +840,12 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     }
     final pendente = Completer<List<CodigoFalha>>();
     _leituraDtc = pendente;
-    await _bleClient.sendCommand(jsonEncode({'cmd': 'read_dtc'}));
+    final pedido = jsonEncode({'cmd': 'read_dtc'});
+    if (_viaUsb) {
+      await _usbClient.enviarComando(pedido);
+    } else {
+      await _bleClient.sendCommand(pedido);
+    }
     try {
       return await pendente.future.timeout(const Duration(seconds: 6));
     } on TimeoutException {
@@ -819,6 +944,14 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       );
     }
   }
+
+  /// Fora do modo Entusiasta, estilo ou painel próprio vira Automático.
+  EscolhaPainel get _escolhaEfetiva =>
+      _modoDesenvolvedor ||
+          _escolhaPainel.automatico ||
+          (_escolhaPainel.estilo == null && _escolhaPainel.montado == null)
+      ? _escolhaPainel
+      : const EscolhaPainel.automatico();
 
   void _abrirMenu() {
     setState(() => _menuVisivel = true);
@@ -1065,7 +1198,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       status: EntradaLog.recordingStatus,
       sourceDevice: _simulationEnabled || _deviceSimulation
           ? 'simulation'
-          : _connectedDevice?.name ?? _connectedDevice?.deviceId,
+          : _nomeDispositivo ?? _connectedDevice?.deviceId,
     );
     try {
       _isStartingRecording = true;
@@ -1165,8 +1298,12 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         isRecording: isRecording,
         onThemeChanged: widget.onThemeChanged,
         onConnect: () => unawaited(conectar()),
+        onConnectUsb: Esp32UsbClient.suportado
+            ? () => unawaited(conectarUsb())
+            : null,
+        viaUsb: _viaUsb,
         isConnecting: _isConnecting,
-        deviceName: _connectedDevice?.name,
+        deviceName: _nomeDispositivo,
         onVehicleChanged: atualizarVeiculo,
         limites: _limites,
         onLimitesChanged: atualizarLimites,
@@ -1184,6 +1321,22 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         telemetry: _telemetry,
         dashboard: _dashboard,
         analysis: _analysis,
+        painelSimples:
+            painelNoModoSimplesLigado &&
+                PainelTelemetriaSimples.temPainel(
+                  _escolhaEfetiva,
+                  brand,
+                  _paineisMontados,
+                )
+            ? PainelTelemetriaSimples(
+                telemetry: _telemetry,
+                escolha: _escolhaEfetiva,
+                marca: brand,
+                versao: model,
+                ano: year,
+                paineisMontados: _paineisMontados,
+              )
+            : null,
         onOpenLogs: () => setState(() => selected = 2),
         onLogRecorded: (log) => unawaited(adicionarLog(log)),
         onRecordingStateChanged: (recording, seconds) {
@@ -1252,7 +1405,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               : Icons.bluetooth_disabled,
           text: statusText,
           color: statusColor,
-          deviceName: connected ? _connectedDevice?.name : null,
+          deviceName: connected ? _nomeDispositivo : null,
           simulationEnabled: _simulationEnabled,
           showSimulation: _modoDesenvolvedor || _simulationEnabled,
           onSimulationChanged: canToggleSimulation
@@ -1386,13 +1539,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
           Automático. A escolha salva fica guardada e volta quando o modo é
           ativado de novo.
           */
-          escolha:
-              _modoDesenvolvedor ||
-                  _escolhaPainel.automatico ||
-                  (_escolhaPainel.estilo == null &&
-                      _escolhaPainel.montado == null)
-              ? _escolhaPainel
-              : const EscolhaPainel.automatico(),
+          escolha: _escolhaEfetiva,
           modoEntusiasta: _modoDesenvolvedor,
           paineisMontados: _paineisMontados,
           onPaineisMontadosChanged: (lista) {

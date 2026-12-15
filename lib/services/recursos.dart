@@ -4,4 +4,4 @@ Desligado, o app se comporta como antes.
 */
 
 /// Painel de instrumentos na Telemetria Simples (versão 1.2.0).
-const painelNoModoSimplesLigado = false;
+const painelNoModoSimplesLigado = true;
