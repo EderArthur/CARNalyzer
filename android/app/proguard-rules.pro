@@ -12,3 +12,8 @@
 # SDK de anúncios do Google e plataforma de consentimento.
 -keep class com.google.android.gms.ads.** { *; }
 -keep class com.google.android.ump.** { *; }
+
+# O AdMob carrega os anúncios num motor de JavaScript isolado do WebView.
+-keep class androidx.javascriptengine.** { *; }
+-keep class androidx.webkit.** { *; }
+-keep class com.google.android.gms.internal.ads.** { *; }

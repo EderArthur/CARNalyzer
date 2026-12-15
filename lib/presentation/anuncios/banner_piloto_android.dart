@@ -97,6 +97,9 @@ class _BannerPilotoState extends State<BannerPiloto> {
   BannerAd? _anuncio;
   bool _carregado = false;
   bool _carregando = false;
+
+  /// O AdMob não entregou anúncio: mostra o banner próprio do CARNalyzer.
+  bool _falhou = false;
   int? _larguraPedida;
 
   bool get _deveMostrar =>
@@ -125,7 +128,11 @@ class _BannerPilotoState extends State<BannerPiloto> {
 
   Future<void> _carregar() async {
     final largura = MediaQuery.sizeOf(context).width.truncate();
-    if (_carregando || (_anuncio != null && _larguraPedida == largura)) return;
+    if (_carregando ||
+        _falhou ||
+        (_anuncio != null && _larguraPedida == largura)) {
+      return;
+    }
     // Mudou a largura (girou a tela): troca o anúncio pelo do novo tamanho.
     _descartar();
     _carregando = true;
@@ -144,7 +151,10 @@ class _BannerPilotoState extends State<BannerPiloto> {
         listener: BannerAdListener(
           onAdLoaded: (ad) {
             if (!mounted || !identical(ad, _anuncio)) return;
-            setState(() => _carregado = true);
+            setState(() {
+              _carregado = true;
+              _falhou = false;
+            });
           },
           onAdFailedToLoad: (ad, erro) {
             debugPrint('Banner não carregou: ${erro.code} ${erro.message}');
@@ -153,6 +163,7 @@ class _BannerPilotoState extends State<BannerPiloto> {
               setState(() {
                 _anuncio = null;
                 _carregado = false;
+                _falhou = true;
               });
             }
           },
@@ -187,6 +198,7 @@ class _BannerPilotoState extends State<BannerPiloto> {
   @override
   Widget build(BuildContext context) {
     final anuncio = _anuncio;
+    if (_falhou && _deveMostrar) return const _BannerProprio();
     if (anuncio == null || !_carregado || !_deveMostrar) {
       return const SizedBox.shrink();
     }
@@ -198,6 +210,66 @@ class _BannerPilotoState extends State<BannerPiloto> {
           width: anuncio.size.width.toDouble(),
           height: anuncio.size.height.toDouble(),
           child: AdWidget(ad: anuncio),
+        ),
+      ),
+    );
+  }
+}
+
+/*
+Banner próprio do CARNalyzer, usado quando o AdMob não entrega anúncio. Ocupa
+o mesmo lugar e segue as mesmas regras (só Logs e Sobre, nunca gravando) e
+divulga a proposta do Pro. Não abre compra nem cobrança.
+*/
+class _BannerProprio extends StatelessWidget {
+  const _BannerProprio();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return ColoredBox(
+      color: tema.scaffoldBackgroundColor,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFF7A00), Color(0xFFEF4D23)],
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.workspace_premium_outlined, color: Colors.white),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'CARNalyzer Pro: sem anúncios e com análise profissional. '
+                  'Em breve.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'Anúncio',
+                  style: TextStyle(color: Colors.white, fontSize: 10),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
