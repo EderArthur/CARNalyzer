@@ -82,7 +82,7 @@ class MenuPrincipal extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Text(
-                      'Versão $versaoApp',
+                      'Versão $rotuloVersaoApp',
                       style: TextStyle(color: palette.textoSuave, fontSize: 12),
                     ),
                   ),

@@ -62,6 +62,25 @@ List<String> _comValorAtual(List<String> items, String value) =>
     items.contains(value) ? items : [value, ...items];
 
 class _PaginaVeiculoState extends State<PaginaVeiculo> {
+  /*
+  Copia o registro técnico das últimas conexões com o ESP32, para mandar
+  por mensagem quando a conexão falha longe do computador.
+  */
+  Future<void> _copiarDiagnostico() async {
+    final texto = DiagnosticoConexao.instancia.texto(
+      plataforma: kIsWeb
+          ? 'Plataforma: web'
+          : 'Plataforma: ${defaultTargetPlatform.name}',
+    );
+    await Clipboard.setData(ClipboardData(text: texto));
+    if (!mounted) return;
+    mostrarAviso(
+      context,
+      'Diagnóstico copiado. Cole numa mensagem para enviar.',
+      tipo: TipoAviso.sucesso,
+    );
+  }
+
   bool _lendoDtcs = false;
   List<CodigoFalha>? _dtcs;
   String? _erroDtc;
@@ -431,6 +450,15 @@ class _PaginaVeiculoState extends State<PaginaVeiculo> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _copiarDiagnostico,
+                      icon: const Icon(Icons.content_copy, size: 16),
+                      label: const Text('Copiar diagnóstico'),
+                    ),
+                  ),
                 ],
               ),
             ),

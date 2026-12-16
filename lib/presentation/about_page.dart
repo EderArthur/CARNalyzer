@@ -67,7 +67,7 @@ class PaginaSobre extends StatelessWidget {
                   vertical: 6,
                 ),
                 child: Text(
-                  'Versão $versaoApp',
+                  'Versão $rotuloVersaoApp',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 12,
@@ -403,9 +403,10 @@ class _CartaoDownloadState extends State<CartaoDownload> {
     final palette = PaletaApp.of(context);
     final plataforma = _plataformaAtual;
     final titulo = switch (plataforma) {
-      _Plataforma.android => 'App Android • versão $versaoApp',
-      _Plataforma.web || _Plataforma.webIphone => 'Versão web • $versaoApp',
-      _Plataforma.outra => 'Versão $versaoApp',
+      _Plataforma.android => 'App Android • versão $rotuloVersaoApp',
+      _Plataforma.web ||
+      _Plataforma.webIphone => 'Versão web • $rotuloVersaoApp',
+      _Plataforma.outra => 'Versão $rotuloVersaoApp',
     };
     final tituloStyle = TextStyle(
       color: palette.texto,
@@ -447,7 +448,7 @@ class _CartaoDownloadState extends State<CartaoDownload> {
                 final nova = atualizador.disponivel;
                 if (nova != null) {
                   return Text(
-                    'A versão ${nova.versao} está disponível. Use o aviso no '
+                    'A versão ${nova.rotulo} está disponível. Use o aviso no '
                     'topo desta tela para atualizar.',
                     style: textoStyle,
                   );
@@ -713,7 +714,7 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
                 !widget.podeAtualizar
                     ? 'Novidades desta versão'
                     : snap.hasData
-                    ? 'Novidades da ${snap.data!.versao}'
+                    ? 'Novidades da ${snap.data!.rotulo}'
                     : 'Novidades',
               ),
             ),
@@ -748,7 +749,7 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
               return Text(
                 widget.podeAtualizar
                     ? 'Tem uma versão nova do CARNalyzer.'
-                    : 'Você está na versão $versaoApp do CARNalyzer.',
+                    : 'Você está na versão $rotuloVersaoApp do CARNalyzer.',
               );
             }
             return SingleChildScrollView(
@@ -893,7 +894,7 @@ class CartaoVersaoNova extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Versão ${nova.versao} disponível',
+                        'Versão ${nova.rotulo} disponível',
                         style: TextStyle(
                           color: palette.texto,
                           fontSize: 14,

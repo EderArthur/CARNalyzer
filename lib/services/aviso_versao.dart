@@ -49,7 +49,7 @@ class AvisoVersao {
     try {
       // Também começa o download no Wi-Fi, sem abrir o instalador.
       final ultima = await Atualizador.instancia.verificar();
-      if (ultima == null || ultima.versao == jaAvisada) return;
+      if (ultima == null || ultima.chave == jaAvisada) return;
       await _notificacoes
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -57,7 +57,7 @@ class AvisoVersao {
           ?.requestNotificationsPermission();
       await _notificacoes.show(
         id: 1,
-        title: 'CARNalyzer ${ultima.versao} disponível',
+        title: 'CARNalyzer ${ultima.rotulo} disponível',
         body: 'Toque para ver as novidades e atualizar.',
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
@@ -68,7 +68,7 @@ class AvisoVersao {
         ),
         payload: 'novidades',
       );
-      await salvarAvisada(ultima.versao);
+      await salvarAvisada(ultima.chave);
     } catch (erro) {
       debugPrint('Não foi possível verificar a versão nova: $erro');
     }

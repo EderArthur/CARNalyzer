@@ -16,14 +16,18 @@
 #define CAN_RX_GPIO GPIO_NUM_4
 #define CAN_BITRATE 500000UL
 
-// 1 imprime também uma linha legível de cada frame (começa com #). O app
-// ignora essas linhas, mas elas dobram o volume da serial.
-// Velocidade da serial USB. Precisa ser a mesma do app (921600). Um carro
-// manda centenas de frames por segundo, e 115200 não daria conta.
+/*
+Velocidade da serial USB. O app descobre sozinho se é 921600 ou 115200,
+mas use 921600: um carro manda centenas de frames por segundo, e 115200
+não dá conta. Nas placas com USB nativo (ESP32-S3/C3 ligadas na porta
+USB, e não na UART) a velocidade não faz diferença.
+*/
 #ifndef SERIAL_BAUD
 #define SERIAL_BAUD 921600
 #endif
 
+// 1 imprime também uma linha legível de cada frame (começa com #). O app
+// ignora essas linhas, mas elas dobram o volume da serial.
 #ifndef CARNALYZER_SERIAL_DEBUG
 #define CARNALYZER_SERIAL_DEBUG 0
 #endif
@@ -214,6 +218,10 @@ void printFrameToSerial(const twai_message_t &frame, const String &payload) {
 
 void setup() {
   Serial.begin(SERIAL_BAUD);
+#if ARDUINO_USB_CDC_ON_BOOT && ARDUINO_USB_MODE
+  // USB nativo: sem cabo ligado, não espera o envio, senão a leitura do CAN trava.
+  Serial.setTxTimeoutMs(0);
+#endif
 #if !CARNALYZER_SIMULATION
   canBleQueue = xQueueCreate(CAN_BLE_QUEUE_LENGTH, sizeof(CapturedCanFrame));
   if (canBleQueue == nullptr) {

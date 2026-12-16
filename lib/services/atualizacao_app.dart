@@ -3,7 +3,31 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.2.1';
+const versaoApp = '1.2.2';
+
+/// Número depois do + no `version` do pubspec.yaml.
+const buildApp = 15;
+
+/*
+Quantas vezes esta versão já foi publicada. Fica em 1 numa versão nova e
+sobe quando uma correção é publicada por cima da mesma versão.
+*/
+const revisaoApp = 1;
+
+/// Texto da versão para mostrar na tela, como "1.2.2 (revisão 2)".
+String rotuloVersao(String versao, int? revisao) {
+  if (revisao == null || revisao <= 1) return versao;
+  return '$versao (revisão $revisao)';
+}
+
+/*
+Identifica o build instalado. Muda quando sai uma revisão da mesma versão,
+então as novidades aparecem de novo depois de atualizar.
+*/
+String get chaveVersaoApp => '$versaoApp+$buildApp';
+
+/// Versão instalada, pronta para mostrar.
+String get rotuloVersaoApp => rotuloVersao(versaoApp, revisaoApp);
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -29,6 +53,13 @@ const linkQrDownload = versaoWebPublicada
 
 class VersaoPublicada {
   final String versao;
+
+  /// Build do APK publicado. Nulo nas versões publicadas antes da 1.2.2.
+  final int? build;
+
+  /// Revisão da versão publicada, quando o rótulo do APK informa.
+  final int? revisao;
+
   final String linkPagina;
   final String? linkApk;
 
@@ -40,13 +71,50 @@ class VersaoPublicada {
 
   const VersaoPublicada({
     required this.versao,
+    this.build,
+    this.revisao,
     required this.linkPagina,
     this.linkApk,
     this.notas = '',
     this.tamanhoApk,
   });
 
-  bool get maisNovaQueInstalada => compararVersoes(versao, versaoApp) > 0;
+  /*
+  Compara primeiro o nome da versão e, se for o mesmo, o build. Uma
+  publicação sem build no rótulo (as antigas) só conta pelo nome.
+  */
+  bool get maisNovaQueInstalada =>
+      maisNovaQue(versaoInstalada: versaoApp, buildInstalado: buildApp);
+
+  bool maisNovaQue({required String versaoInstalada, int? buildInstalado}) {
+    final nome = compararVersoes(versao, versaoInstalada);
+    if (nome != 0) return nome > 0;
+    final b = build;
+    return b != null && buildInstalado != null && b > buildInstalado;
+  }
+
+  /// Identifica esta publicação, mudando também quando só o build muda.
+  String get chave => build == null ? versao : '$versao+$build';
+
+  String get rotulo => rotuloVersao(versao, revisao);
+}
+
+/*
+Lê o rótulo do APK na release, por exemplo "CARNalyzer 1.2.2+16 (rev. 2)".
+Devolve o build e a revisão, ou nulos quando o rótulo não tem essa
+informação.
+*/
+({int? build, int? revisao}) lerRotuloApk(String? rotulo) {
+  if (rotulo == null) return (build: null, revisao: null);
+  final build = RegExp(r'\d+\.\d+\.\d+\+(\d+)').firstMatch(rotulo);
+  final revisao = RegExp(
+    r'rev[a-zãí.]*\s*(\d+)',
+    caseSensitive: false,
+  ).firstMatch(rotulo);
+  return (
+    build: build == null ? null : int.parse(build.group(1)!),
+    revisao: revisao == null ? null : int.parse(revisao.group(1)!),
+  );
 }
 
 /// Compara "1.2.0" com "1.10.0" número a número. Ignora prefixo "v".
@@ -98,6 +166,7 @@ Future<VersaoPublicada> buscarUltimaVersao({
     }
     String? apk;
     int? tamanho;
+    String? rotulo;
     final assets = json['assets'];
     if (assets is List) {
       for (final asset in assets) {
@@ -106,12 +175,16 @@ Future<VersaoPublicada> buscarUltimaVersao({
             asset['browser_download_url'] is String) {
           apk = asset['browser_download_url'] as String;
           tamanho = asset['size'] is int ? asset['size'] as int : null;
+          rotulo = asset['label'] is String ? asset['label'] as String : null;
           break;
         }
       }
     }
+    final infoApk = lerRotuloApk(rotulo);
     return VersaoPublicada(
       versao: (json['tag_name'] as String).replaceFirst(RegExp(r'^[vV]'), ''),
+      build: infoApk.build,
+      revisao: infoApk.revisao,
       linkPagina: json['html_url'] is String
           ? json['html_url'] as String
           : linkDownloadApp,

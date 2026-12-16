@@ -60,8 +60,8 @@ class Atualizador extends ChangeNotifier {
     try {
       final ultima = await buscarUltimaVersao();
       final nova = ultima.maisNovaQueInstalada ? ultima : null;
-      // Saiu outra versão desde a última consulta: o APK antigo não serve.
-      if (nova?.versao != disponivel?.versao &&
+      // Saiu outra versão ou revisão desde a última consulta: o APK antigo não serve.
+      if (nova?.chave != disponivel?.chave &&
           etapa != EtapaAtualizacao.baixando) {
         etapa = EtapaAtualizacao.nenhuma;
         _arquivo = null;
@@ -208,7 +208,7 @@ class Atualizador extends ChangeNotifier {
 
   Future<String> _caminho(VersaoPublicada versao) async {
     final pasta = await getApplicationCacheDirectory();
-    return '${pasta.path}/carnalyzer-${versao.versao}.apk';
+    return '${pasta.path}/carnalyzer-${versao.chave}.apk';
   }
 
   /// Caminho do APK da versão, se ele já foi baixado inteiro.
@@ -219,7 +219,7 @@ class Atualizador extends ChangeNotifier {
       if (!await arquivo.exists()) return null;
       final esperado = versao.tamanhoApk;
       if (esperado != null && await arquivo.length() != esperado) return null;
-      if (!caminho.endsWith('carnalyzer-${versao.versao}.apk')) return null;
+      if (!caminho.endsWith('carnalyzer-${versao.chave}.apk')) return null;
       _arquivo = caminho;
       return caminho;
     } catch (_) {
@@ -238,7 +238,7 @@ class Atualizador extends ChangeNotifier {
         ).firstMatch(nome);
         if (achado == null) continue;
         final versao = achado.group(1)!;
-        if (versao != disponivel?.versao) await item.delete();
+        if (versao != disponivel?.chave) await item.delete();
       }
     } catch (_) {}
   }

@@ -35,6 +35,7 @@ import 'models/frame_can.dart';
 import 'models/frame_telemetria.dart';
 import 'services/esp32_ble_client.dart';
 import 'services/esp32_usb_client.dart';
+import 'services/diagnostico_conexao.dart';
 import 'services/telemetry_simulator.dart';
 import 'services/ble_line_decoder.dart';
 import 'models/vehicle_network_profile.dart';
@@ -335,8 +336,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         persistence.versaoAberta ??
         (persistence.termosAceitos != null ? 'anterior' : null);
     final acabouDeAtualizar =
-        versaoAnterior != null && versaoAnterior != versaoApp;
-    unawaited(persistence.salvarVersaoAberta(versaoApp));
+        versaoAnterior != null && versaoAnterior != chaveVersaoApp;
+    unawaited(persistence.salvarVersaoAberta(chaveVersaoApp));
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (precisaAceite) await _pedirAceiteTermos();
       if (acabouDeAtualizar && mounted && !_termosRecusados) {
@@ -385,8 +386,11 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     if (device == null || !mounted) return;
 
     setState(() => _isConnecting = true);
+    _diagnostico.bluetooth('Conectando em ${device.name ?? 'ESP32'}.');
+    _iniciarContagemLinhas();
     try {
       await _bleClient.connect(device);
+      _diagnostico.bluetooth('Conectado. Aguardando dados.');
       if (!mounted) {
         await _bleClient.disconnect();
         return;
@@ -416,6 +420,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       });
     } catch (error, stackTrace) {
       debugPrint('Não foi possível conectar ao ESP32: $error\n$stackTrace');
+      _diagnostico.bluetooth('Falha ao conectar: $error');
       _mostrarErroBluetooth(MensagensErro.bluetooth(error));
     } finally {
       if (mounted) setState(() => _isConnecting = false);
@@ -445,6 +450,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     try {
       final dispositivos = await _usbClient.dispositivos();
       if (!mounted) return;
+      _diagnostico.usb('${dispositivos.length} aparelho(s) USB encontrado(s).');
       if (dispositivos.isEmpty) {
         throw StateError(
           'Nenhum aparelho USB encontrado. Ligue o ESP32 no celular com um '
@@ -461,15 +467,25 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                   for (final d in dispositivos)
                     SimpleDialogOption(
                       onPressed: () => Navigator.pop(context, d),
-                      child: Text(
-                        d.productName ?? d.manufacturerName ?? d.deviceName,
-                      ),
+                      child: Text(Esp32UsbClient.nomeDispositivo(d)),
                     ),
                 ],
               ),
             );
       if (escolhido == null || !mounted) return;
-      final dados = await _usbClient.conectar(escolhido);
+      _iniciarContagemLinhas();
+      final dados = await _usbClient.conectar(
+        escolhido,
+        aoDetectar: (velocidade) {
+          if (mounted && velocidade < Esp32UsbClient.velocidades.first) {
+            mostrarAviso(
+              context,
+              'ESP32 conectado a $velocidade bit/s. Com muito tráfego na rede '
+              'CAN, alguns quadros podem se perder.',
+            );
+          }
+        },
+      );
       if (!mounted) {
         await _usbClient.desconectar();
         return;
@@ -504,6 +520,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       debugPrint(
         'Não foi possível conectar ao ESP32 por USB: $error\n$stackTrace',
       );
+      _diagnostico.usb('Falha ao conectar: $error');
       await _usbClient.desconectar();
       _mostrarErroBluetooth(
         error is StateError
@@ -518,6 +535,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   Future<void> _disconnectEsp32() async {
     setState(() => _isConnecting = true);
     _disconnectRequested = true;
+    _registrarFimConexao(_viaUsb, 'Desconectado pelo app');
     try {
       if (_viaUsb) {
         await _usbClient.desconectar();
@@ -572,6 +590,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   void _onEstadoConexao(bool isConnected) {
     if (!isConnected && mounted && connected && !_disconnectRequested) {
       final usb = _viaUsb;
+      _registrarFimConexao(usb, 'Conexão perdida');
       unawaited(_disconnectOnDispose());
       _limparEstadoConexao();
       _mostrarErroBluetooth(
@@ -588,6 +607,55 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       if (!line.startsWith('{')) continue;
       _processarLinhaTelemetria(line);
     }
+  }
+
+  final _diagnostico = DiagnosticoConexao.instancia;
+  int _linhasValidas = 0;
+  int _linhasInvalidas = 0;
+  DateTime? _inicioConexao;
+
+  void _iniciarContagemLinhas() {
+    _linhasValidas = 0;
+    _linhasInvalidas = 0;
+    _inicioConexao = DateTime.now();
+  }
+
+  /// Conta as linhas de uma conexão real com o ESP32 para o diagnóstico.
+  void _contarLinha({required bool valida}) {
+    if (!connected || _simulationEnabled) return;
+    if (valida) {
+      _linhasValidas++;
+      if (_linhasValidas == 1) {
+        final inicio = _inicioConexao;
+        final espera = inicio == null
+            ? ''
+            : ' após ${DateTime.now().difference(inicio).inMilliseconds} ms';
+        _diagnostico.registrar(
+          _viaUsb ? 'USB' : 'BLE',
+          'Primeira linha JSON válida$espera.',
+        );
+      }
+    } else {
+      _linhasInvalidas++;
+      if (_linhasInvalidas <= 3) {
+        _diagnostico.registrar(
+          _viaUsb ? 'USB' : 'BLE',
+          'Linha JSON inválida descartada.',
+        );
+      }
+    }
+  }
+
+  void _registrarFimConexao(bool usb, String motivo) {
+    final inicio = _inicioConexao;
+    final duracao = inicio == null
+        ? ''
+        : ', ${DateTime.now().difference(inicio).inSeconds} s conectado';
+    _diagnostico.registrar(
+      usb ? 'USB' : 'BLE',
+      '$motivo: $_linhasValidas linhas JSON válidas, '
+      '$_linhasInvalidas inválidas$duracao.',
+    );
   }
 
   void _alternarSimulacao() {
@@ -616,6 +684,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       if (decoded is! Map<String, dynamic>) {
         throw const FormatException('O pacote não é um objeto JSON.');
       }
+      _contarLinha(valida: true);
       if (decoded['type'] == 'can_frame') {
         _processarFrameCan(decoded, line);
         return;
@@ -675,6 +744,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       }
       _salvarFrameDeTelemetria(telemetry, line);
     } on FormatException catch (error, stackTrace) {
+      _contarLinha(valida: false);
       debugPrint('Pacote BLE de telemetria inválido: $error\n$stackTrace');
     }
   }
@@ -775,6 +845,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   void _onErroTelemetria(Object error, StackTrace stackTrace) {
     debugPrint('Erro no fluxo BLE do ESP32: $error\n$stackTrace');
+    _diagnostico.registrar(_viaUsb ? 'USB' : 'BLE', 'Erro nos dados: $error');
     _mostrarErroBluetooth(MensagensErro.bluetooth(error));
   }
 
