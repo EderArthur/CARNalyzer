@@ -345,6 +345,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
       }
     });
     AvisoVersao.pedidosNovidades.addListener(_abrirNovidades);
+    Atualizador.instancia.addListener(_aoMudarAtualizacao);
     unawaited(_avisarVersaoNova(persistence));
     // Ao voltar para o app, confere de novo (no máximo a cada 30 minutos).
     _aoVoltar = AppLifecycleListener(
@@ -1341,6 +1342,37 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   }
 
   /// Toque na notificação de versão nova: vai para Sobre e mostra as novidades.
+  EtapaAtualizacao _etapaAnterior = EtapaAtualizacao.nenhuma;
+
+  /*
+  Quando o download da atualização termina sem o instalador abrir sozinho,
+  avisa em qualquer tela, para a pessoa não precisar procurar no Sobre.
+  */
+  void _aoMudarAtualizacao() {
+    final atualizador = Atualizador.instancia;
+    final anterior = _etapaAnterior;
+    _etapaAnterior = atualizador.etapa;
+    if (!mounted ||
+        anterior != EtapaAtualizacao.baixando ||
+        atualizador.etapa != EtapaAtualizacao.pronta ||
+        atualizador.instalaAoTerminar) {
+      return;
+    }
+    final versao = atualizador.disponivel?.rotulo ?? '';
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Atualização $versao baixada.'),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: 'INSTALAR',
+            onPressed: () => unawaited(atualizador.instalar()),
+          ),
+        ),
+      );
+  }
+
   void _abrirNovidades() {
     if (!mounted) return;
     setState(() {
@@ -1356,6 +1388,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   void dispose() {
     _aoVoltar?.dispose();
     AvisoVersao.pedidosNovidades.removeListener(_abrirNovidades);
+    Atualizador.instancia.removeListener(_aoMudarAtualizacao);
     _simulator.stop();
     _dashboard.dispose();
     _analysis.dispose();

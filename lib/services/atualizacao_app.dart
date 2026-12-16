@@ -6,13 +6,13 @@ import 'package:http/http.dart' as http;
 const versaoApp = '1.2.2';
 
 /// Número depois do + no `version` do pubspec.yaml.
-const buildApp = 15;
+const buildApp = 16;
 
 /*
 Quantas vezes esta versão já foi publicada. Fica em 1 numa versão nova e
 sobe quando uma correção é publicada por cima da mesma versão.
 */
-const revisaoApp = 1;
+const revisaoApp = 2;
 
 /// Texto da versão para mostrar na tela, como "1.2.2 (revisão 2)".
 String rotuloVersao(String versao, int? revisao) {

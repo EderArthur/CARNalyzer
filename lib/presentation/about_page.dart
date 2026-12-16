@@ -76,7 +76,6 @@ class PaginaSobre extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 19),
-            CartaoVersaoNova(key: CartaoVersaoNova.chave),
             CartaoInformativo(
               child: Column(
                 children: [
@@ -136,9 +135,11 @@ class PaginaSobre extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
-              child: RotuloCampo('BAIXAR O APP'),
+              child: RotuloCampo(
+                Atualizador.suportado ? 'ATUALIZAR O APP' : 'BAIXAR O APP',
+              ),
             ),
             const SizedBox(height: 8),
             CartaoDownload(key: CartaoDownload.chave),
@@ -385,8 +386,9 @@ class _CartaoDownloadState extends State<CartaoDownload> {
   Future<void> _verificar() async {
     setState(() => _erro = null);
     try {
-      await Atualizador.instancia.verificar(forcar: true);
+      final nova = await Atualizador.instancia.verificar(forcar: true);
       if (mounted) setState(() => _consultou = true);
+      if (nova != null) await rolarAteAtualizacao();
     } catch (error) {
       debugPrint('Não foi possível verificar atualizações: $error');
       if (!mounted) return;
@@ -447,10 +449,28 @@ class _CartaoDownloadState extends State<CartaoDownload> {
                 final atualizador = Atualizador.instancia;
                 final nova = atualizador.disponivel;
                 if (nova != null) {
-                  return Text(
-                    'A versão ${nova.rotulo} está disponível. Use o aviso no '
-                    'topo desta tela para atualizar.',
-                    style: textoStyle,
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.new_releases_outlined,
+                            color: palette.destaque,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Versão ${nova.rotulo} disponível',
+                              style: tituloStyle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      PainelAtualizacao(versao: nova),
+                    ],
                   );
                 }
                 return Column(
@@ -607,10 +627,22 @@ class _PintorQr extends CustomPainter {
       oldDelegate.image != image;
 }
 
+/// Rola a tela Sobre até o cartão "Atualizar o app", se ele estiver aberto.
+Future<void> rolarAteAtualizacao() async {
+  final alvo = CartaoDownload.chave.currentContext;
+  if (alvo == null || !alvo.mounted) return;
+  await Scrollable.ensureVisible(
+    alvo,
+    duration: const Duration(milliseconds: 400),
+    curve: Curves.easeOutCubic,
+    alignment: .1,
+  );
+}
+
 /*
 Novidades da última versão, abertas pela notificação de versão nova. A tela
-Sobre volta para o topo, onde fica o aviso da versão nova, e a janela já
-traz o botão "Atualizar agora".
+Sobre rola até o cartão "Atualizar o app", onde fica o progresso do
+download, e a janela já traz o botão "Atualizar agora".
 */
 Future<void> mostrarNovidades(BuildContext context) async {
   if (Atualizador.instancia.disponivel == null) {
@@ -618,15 +650,7 @@ Future<void> mostrarNovidades(BuildContext context) async {
       await Atualizador.instancia.verificar(forcar: true);
     } catch (_) {}
   }
-  final alvo = CartaoVersaoNova.chave.currentContext;
-  if (alvo != null) {
-    await Scrollable.ensureVisible(
-      alvo,
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOutCubic,
-      alignment: .1,
-    );
-  }
+  await rolarAteAtualizacao();
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
@@ -866,12 +890,9 @@ class PainelAtualizacao extends StatelessWidget {
   }
 }
 
-/// Aviso de versão nova no topo de Sobre e no menu inicial.
+/// Aviso de versão nova no menu inicial.
 class CartaoVersaoNova extends StatelessWidget {
   const CartaoVersaoNova({super.key});
-
-  /// Usada para a tela Sobre voltar até o aviso.
-  static final chave = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
