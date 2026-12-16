@@ -33,12 +33,10 @@ void main() {
       ),
     );
 
-    // O Fastback tem painel próprio, que aparece no lugar dos cartões.
-    await tester.pumpAndSettle();
-    expect(find.byType(PainelTelemetriaSimples), findsOneWidget);
-    await tester.tap(find.text('Cartões'));
+    // O Fastback tem painel próprio: os cartões ganham as cores dele.
     await tester.pumpAndSettle();
     expect(find.text('RPM MOTOR'), findsOneWidget);
+    expect(find.text('Cartões'), findsNothing);
   });
 
   testWidgets('shell opens the ESP32 BLE device chooser', (tester) async {

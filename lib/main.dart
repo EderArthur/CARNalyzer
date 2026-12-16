@@ -957,9 +957,22 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     setState(() => _menuVisivel = true);
   }
 
+  Offset? _inicioArrasto, _fimArrasto;
+
   void _deslizarAba(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    if (velocity.abs() < 350) return;
+    final vertical = details.velocity.pixelsPerSecond.dy.abs();
+    final inicio = _inicioArrasto, fim = _fimArrasto;
+    _inicioArrasto = _fimArrasto = null;
+    /*
+    Só troca de aba num arrasto bem deitado. Rolagem meio torta para cima
+    ou para baixo não muda a aba.
+    */
+    if (velocity.abs() < 450 || velocity.abs() < vertical * 2) return;
+    if (inicio != null && fim != null) {
+      final andou = fim - inicio;
+      if (andou.dy.abs() * 1.5 > andou.dx.abs()) return;
+    }
     final next = (selected + (velocity < 0 ? 1 : -1)).clamp(0, 3);
     if (next == selected) return;
     setState(() {
@@ -1321,21 +1334,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         telemetry: _telemetry,
         dashboard: _dashboard,
         analysis: _analysis,
-        painelSimples:
-            painelNoModoSimplesLigado &&
-                PainelTelemetriaSimples.temPainel(
-                  _escolhaEfetiva,
-                  brand,
-                  _paineisMontados,
-                )
-            ? PainelTelemetriaSimples(
-                telemetry: _telemetry,
-                escolha: _escolhaEfetiva,
-                marca: brand,
-                versao: model,
-                ano: year,
-                paineisMontados: _paineisMontados,
-              )
+        temaSimples: painelNoModoSimplesLigado
+            ? temaDaEscolha(_escolhaEfetiva, brand, _paineisMontados)
             : null,
         onOpenLogs: () => setState(() => selected = 2),
         onLogRecorded: (log) => unawaited(adicionarLog(log)),
@@ -1367,8 +1367,16 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
             'application/vnd.sqlite3',
           );
         },
+        mostrarAnuncio:
+            selected == 2 &&
+            bannerPermitido(aba: selected, gravando: isRecording),
       ),
-      PaginaSobre(onVersao: _tocarVersao),
+      PaginaSobre(
+        onVersao: _tocarVersao,
+        mostrarAnuncio:
+            selected == 3 &&
+            bannerPermitido(aba: selected, gravando: isRecording),
+      ),
     ];
 
     final palette = PaletaApp.of(context);
@@ -1469,6 +1477,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                       GestureRecognizerFactoryWithHandlers<_ArrastoEntreAbas>(
                         _ArrastoEntreAbas.new,
                         (r) => r
+                          ..onDown = ((d) => _inicioArrasto = d.globalPosition)
+                          ..onUpdate = ((d) => _fimArrasto = d.globalPosition)
                           ..onEnd = _deslizarAba
                           ..gestureSettings = MediaQuery.gestureSettingsOf(
                             context,
@@ -1582,7 +1592,6 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
         ),
       );
     }
-    final bannerVisivel = bannerPermitido(aba: selected, gravando: isRecording);
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -1634,7 +1643,6 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
                               ),
                             ),
                           ),
-                          BannerPiloto(visivel: bannerVisivel),
                         ],
                       ),
                     ),
@@ -1657,14 +1665,9 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
               ),
             ),
           ),
-          /*
-          Banner do piloto acima da barra das abas, só em Logs e Sobre e
-          nunca durante uma gravação.
-          */
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BannerPiloto(visivel: bannerVisivel),
               NavigationBar(
                 selectedIndex: selected,
                 onDestinationSelected: (index) => setState(() {

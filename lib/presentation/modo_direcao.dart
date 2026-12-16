@@ -1525,115 +1525,25 @@ no Modo Painel (o do veículo no Automático, um estilo ou um painel próprio),
 num quadro do tamanho da tela. Quando a escolha é o Padrão, a Telemetria
 continua com os cartões.
 */
-class PainelTelemetriaSimples extends StatefulWidget {
-  const PainelTelemetriaSimples({
-    super.key,
-    required this.telemetry,
-    required this.escolha,
-    this.marca,
-    this.versao,
-    this.ano,
-    this.paineisMontados = const [],
-  });
-
-  final Esp32Telemetry? telemetry;
-  final EscolhaPainel escolha;
-  final String? marca, versao, ano;
-  final List<PainelMontado> paineisMontados;
-
-  /// Indica se a escolha tem um painel desenhado, e não o Padrão.
-  static bool temPainel(
-    EscolhaPainel escolha,
-    String? marca,
-    List<PainelMontado> montados,
-  ) {
-    if (escolha.automatico)
-      return PerfilPainelVeiculo.paraModelo(marca) != null;
-    final indice = escolha.montado;
-    if (indice != null) return indice < montados.length;
-    return escolha.estilo != null;
+/*
+Cores e fonte do painel escolhido, para os cartões da Telemetria Simples
+combinarem com ele. Nulo quando a escolha é o Padrão, que usa as cores do app.
+*/
+TemaPainel? temaDaEscolha(
+  EscolhaPainel escolha,
+  String? marca,
+  List<PainelMontado> montados,
+) {
+  if (escolha.automatico) {
+    final perfil = PerfilPainelVeiculo.paraModelo(marca);
+    return perfil == null ? null : PainelVeiculo.tema(perfil);
   }
-
-  @override
-  State<PainelTelemetriaSimples> createState() =>
-      _PainelTelemetriaSimplesState();
-}
-
-class _PainelTelemetriaSimplesState extends State<PainelTelemetriaSimples> {
-  final List<double?> _historico = [];
-
-  @override
-  void didUpdateWidget(PainelTelemetriaSimples antigo) {
-    super.didUpdateWidget(antigo);
-    final d = widget.telemetry;
-    if (d == null || identical(d, antigo.telemetry)) return;
-    _historico.add(d.hasSignal('speedKmh') ? d.speedKmh : null);
-    if (_historico.length > _ModoDirecaoState._tamanhoHistorico) {
-      _historico.removeAt(0);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final leitura = leituraDoPainel(widget.telemetry);
-    final escolha = widget.escolha;
-    final perfil = escolha.automatico
-        ? PerfilPainelVeiculo.paraModelo(widget.marca)
+  final indice = escolha.montado;
+  if (indice != null) {
+    return indice < montados.length
+        ? PainelCustomizado.tema(montados[indice].base)
         : null;
-    final indice = escolha.montado;
-    final montado = indice != null && indice < widget.paineisMontados.length
-        ? widget.paineisMontados[indice]
-        : null;
-    final Widget painel;
-    final Color fundo;
-    final String chave;
-    if (perfil != null) {
-      painel = PainelVeiculo(
-        perfil: perfil,
-        leitura: leitura,
-        versao: widget.versao,
-        ano: widget.ano,
-      );
-      fundo = PainelVeiculo.corDeFundo(perfil);
-      chave = 'veiculo-${perfil.name}';
-    } else if (montado != null) {
-      painel = PainelCustomizado(
-        estilo: montado.base,
-        montagem: montado,
-        historicoVelocidade: List.of(_historico),
-        leitura: leitura,
-      );
-      fundo = PainelCustomizado.corDeFundo(montado.base);
-      chave = 'montado-$indice-${montado.base.name}';
-    } else if (escolha.estilo != null) {
-      painel = PainelCustomizado(
-        estilo: escolha.estilo!,
-        historicoVelocidade: List.of(_historico),
-        leitura: leitura,
-      );
-      fundo = PainelCustomizado.corDeFundo(escolha.estilo!);
-      chave = 'estilo-${escolha.estilo!.name}';
-    } else {
-      return const SizedBox.shrink();
-    }
-    return LayoutBuilder(
-      builder: (context, caixa) {
-        // Quadro deitado, como o painel de um carro, sem passar da tela.
-        final altura = (caixa.maxWidth * .62).clamp(220.0, 460.0);
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: ColoredBox(
-            color: fundo,
-            child: SizedBox(
-              width: double.infinity,
-              height: altura,
-              child: SelectionContainer.disabled(
-                child: _AjusteTela(key: ValueKey(chave), child: painel),
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
+  final estilo = escolha.estilo;
+  return estilo == null ? null : PainelCustomizado.tema(estilo);
 }

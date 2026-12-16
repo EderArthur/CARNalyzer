@@ -31,7 +31,9 @@ void main() {
     expect(idBannerTesteAndroid, startsWith('ca-app-pub-3940256099942544/'));
   });
 
-  testWidgets('cada aba liga ou desliga o banner do rodapé', (tester) async {
+  testWidgets('cada aba liga ou desliga o banner no fim da página', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -53,8 +55,11 @@ void main() {
       ),
     );
 
-    bool visivel() =>
-        tester.widget<BannerPiloto>(find.byType(BannerPiloto)).visivel;
+    bool visivel() => tester
+        .widgetList<BannerPiloto>(
+          find.byType(BannerPiloto, skipOffstage: false),
+        )
+        .any((banner) => banner.visivel);
 
     // Abre na Telemetria, sem anúncio.
     expect(visivel(), isFalse);
@@ -71,7 +76,12 @@ void main() {
     // Sem anúncio carregado (teste), o banner não ocupa espaço.
     await tester.tap(find.widgetWithText(NavigationDestination, 'Logs'));
     await tester.pumpAndSettle();
-    expect(tester.getSize(find.byType(BannerPiloto)).height, 0);
+    expect(
+      tester
+          .getSize(find.byType(BannerPiloto, skipOffstage: false).first)
+          .height,
+      0,
+    );
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 6));
   });

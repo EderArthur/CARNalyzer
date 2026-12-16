@@ -13,7 +13,7 @@ class PaginaTelemetria extends StatefulWidget {
   final LogAnalysisController? analysis;
 
   /// Painel de instrumentos escolhido no Modo Painel, para o modo Simples.
-  final Widget? painelSimples;
+  final TemaPainel? temaSimples;
   final VoidCallback onOpenLogs;
   final void Function(EntradaLog log) onLogRecorded;
   final VoidCallback? onToggleRecording;
@@ -32,7 +32,7 @@ class PaginaTelemetria extends StatefulWidget {
     this.telemetry,
     this.dashboard,
     this.analysis,
-    this.painelSimples,
+    this.temaSimples,
     required this.onOpenLogs,
     required this.onLogRecorded,
     this.onToggleRecording,
@@ -273,7 +273,7 @@ class _PaginaTelemetriaState extends State<PaginaTelemetria> {
                   analysis: widget.analysis,
                   controller: widget.dashboard!,
                   isDarkMode: widget.isDarkMode,
-                  painelSimples: widget.painelSimples,
+                  temaSimples: widget.temaSimples,
                 ),
                 const SizedBox(height: 12),
               ] else ...[
@@ -552,6 +552,9 @@ class CartaoMedidor extends StatelessWidget {
   final double progress;
   final bool isDarkMode;
 
+  /// Cores do painel escolhido. Nulo usa as cores do app.
+  final TemaPainel? tema;
+
   const CartaoMedidor({
     super.key,
     this.decimals = 0,
@@ -562,22 +565,28 @@ class CartaoMedidor extends StatelessWidget {
     required this.color,
     required this.progress,
     required this.isDarkMode,
+    this.tema,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isLight = !isDarkMode;
-    final background = isLight
-        ? CoresAplicacao.lightSurface
-        : CoresAplicacao.surface;
-    final border = isLight ? CoresAplicacao.lightBorder : CoresAplicacao.border;
-    final textColor = isLight ? CoresAplicacao.lightText : CoresAplicacao.text;
-    final mutedColor = isLight
-        ? CoresAplicacao.lightMuted
-        : CoresAplicacao.muted;
-    final baseColor = isLight
-        ? CoresAplicacao.lightBorder
-        : const Color(0xFF242429);
+    final tema = this.tema;
+    final isLight = !isDarkMode && tema == null;
+    final background =
+        tema?.superficie ??
+        (isLight ? CoresAplicacao.lightSurface : CoresAplicacao.surface);
+    final border =
+        tema?.borda ??
+        (isLight ? CoresAplicacao.lightBorder : CoresAplicacao.border);
+    final textColor =
+        tema?.texto ??
+        (isLight ? CoresAplicacao.lightText : CoresAplicacao.text);
+    final mutedColor =
+        tema?.suave ??
+        (isLight ? CoresAplicacao.lightMuted : CoresAplicacao.muted);
+    final baseColor =
+        tema?.fundo ??
+        (isLight ? CoresAplicacao.lightBorder : const Color(0xFF242429));
 
     return Container(
       height: 170,
@@ -615,6 +624,7 @@ class CartaoMedidor extends StatelessWidget {
                             color: textColor,
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
+                            fontFamily: tema?.fonte,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),

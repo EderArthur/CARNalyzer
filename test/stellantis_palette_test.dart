@@ -149,7 +149,11 @@ void main() {
     expect(find.textContaining('GRAVANDO'), findsOneWidget);
     // Gravando, Logs não mostra o banner do piloto.
     expect(
-      tester.widget<BannerPiloto>(find.byType(BannerPiloto)).visivel,
+      tester
+          .widgetList<BannerPiloto>(
+            find.byType(BannerPiloto, skipOffstage: false),
+          )
+          .any((banner) => banner.visivel),
       isFalse,
     );
 

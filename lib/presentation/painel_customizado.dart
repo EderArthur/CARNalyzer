@@ -1014,6 +1014,20 @@ class PainelCustomizado extends StatelessWidget {
   static Color corDeFundo(EstiloPainel estilo) =>
       _Paleta.doEstilo(estilo).fundo;
 
+  /// Cores e fonte do estilo, para os cartões da Telemetria Simples.
+  static TemaPainel tema(EstiloPainel estilo) {
+    final p = _Paleta.doEstilo(estilo);
+    return TemaPainel(
+      fundo: p.fundo,
+      superficie: p.mostrador,
+      borda: p.linha,
+      texto: p.texto,
+      suave: p.suave,
+      destaque: p.destaque,
+      fonte: p.visual?.fonte,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final estilo = montagem?.base ?? this.estilo;
@@ -2612,6 +2626,22 @@ class _Paleta {
 }
 
 const _corAlerta = Color(0xFFFC746F);
+
+/// Cores e fonte de um painel, usadas fora dele para combinar com o estilo.
+class TemaPainel {
+  const TemaPainel({
+    required this.fundo,
+    required this.superficie,
+    required this.borda,
+    required this.texto,
+    required this.suave,
+    required this.destaque,
+    this.fonte,
+  });
+
+  final Color fundo, superficie, borda, texto, suave, destaque;
+  final String? fonte;
+}
 
 class _Barra extends CustomPainter {
   const _Barra(

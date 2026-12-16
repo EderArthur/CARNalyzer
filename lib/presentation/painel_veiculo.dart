@@ -2,7 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'painel_customizado.dart' show LeituraPainel, IndicadorPainel;
+import 'painel_customizado.dart'
+    show LeituraPainel, IndicadorPainel, TemaPainel;
 
 /// O catálogo atual guarda o nome do veículo no campo `brand` e a versão
 /// no campo `model`. Passe `brand` a [paraModelo].
@@ -46,6 +47,19 @@ class PainelVeiculo extends StatelessWidget {
   /// Cor de fundo do painel, para a tela em volta combinar com ele.
   static Color corDeFundo(PerfilPainelVeiculo perfil) =>
       _Cores.para(perfil).fundo;
+
+  /// Cores do painel, para os cartões da Telemetria Simples.
+  static TemaPainel tema(PerfilPainelVeiculo perfil) {
+    final c = _Cores.para(perfil);
+    return TemaPainel(
+      fundo: c.fundo,
+      superficie: c.superficie,
+      borda: c.borda,
+      texto: c.texto,
+      suave: c.suave,
+      destaque: c.acento,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

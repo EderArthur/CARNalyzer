@@ -127,7 +127,8 @@ class _BannerPilotoState extends State<BannerPiloto> {
   }
 
   Future<void> _carregar() async {
-    final largura = MediaQuery.sizeOf(context).width.truncate();
+    // O banner fica dentro do conteúdo da página, que tem margens laterais.
+    final largura = (MediaQuery.sizeOf(context).width - 40).truncate();
     if (_carregando ||
         _falhou ||
         (_anuncio != null && _larguraPedida == largura)) {

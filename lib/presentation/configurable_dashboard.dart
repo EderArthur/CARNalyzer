@@ -5,16 +5,19 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
   final bool isDarkMode;
   final LogAnalysisController? analysis;
 
-  /// Painel de instrumentos do modo Simples. Nulo mostra só os cartões.
-  final Widget? painelSimples;
+  /// Cores do painel escolhido, aplicadas aos cartões do modo Simples.
+  final TemaPainel? temaSimples;
 
   const ConfigurableTelemetryDashboard({
     super.key,
     required this.controller,
     required this.isDarkMode,
     this.analysis,
-    this.painelSimples,
+    this.temaSimples,
   });
+
+  TemaPainel? get _tema =>
+      controller.mode == DashboardMode.common ? temaSimples : null;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -59,33 +62,8 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        if (controller.mode == DashboardMode.common &&
-            painelSimples != null) ...[
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(
-                value: true,
-                label: Text('Painel'),
-                icon: Icon(Icons.speed),
-              ),
-              ButtonSegment(
-                value: false,
-                label: Text('Cartões'),
-                icon: Icon(Icons.dashboard_outlined),
-              ),
-            ],
-            selected: {controller.simplesComPainel},
-            onSelectionChanged: (value) =>
-                controller.setSimplesComPainel(value.single),
-          ),
-          const SizedBox(height: 8),
-        ],
         if (controller.mode == DashboardMode.expert && controller.expertGraph)
           SignalGraphView(controller: controller, analysis: analysis)
-        else if (controller.mode == DashboardMode.common &&
-            painelSimples != null &&
-            controller.simplesComPainel)
-          painelSimples!
         else ...[
           Row(
             children: [
@@ -170,26 +148,30 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-          LayoutBuilder(
-            builder: (context, constraints) => Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final card in controller.cards)
-                  SizedBox(
-                    width:
-                        card.display == DashboardDisplay.chart ||
-                            card.display == DashboardDisplay.odometer ||
-                            constraints.maxWidth < 290
-                        ? constraints.maxWidth
-                        : (constraints.maxWidth - 10) / 2,
-                    child: _DashboardSignalCard(
-                      card: card,
-                      controller: controller,
-                      isDarkMode: isDarkMode,
+          _FundoDoTema(
+            tema: _tema,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final card in controller.cards)
+                    SizedBox(
+                      width:
+                          card.display == DashboardDisplay.chart ||
+                              card.display == DashboardDisplay.odometer ||
+                              constraints.maxWidth < 290
+                          ? constraints.maxWidth
+                          : (constraints.maxWidth - 10) / 2,
+                      child: _DashboardSignalCard(
+                        card: card,
+                        controller: controller,
+                        isDarkMode: isDarkMode,
+                        tema: _tema,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -203,14 +185,45 @@ class ConfigurableTelemetryDashboard extends StatelessWidget {
   );
 }
 
+/// Fundo com a cor do painel escolhido em volta dos cartões.
+class _FundoDoTema extends StatelessWidget {
+  const _FundoDoTema({required this.tema, required this.child});
+
+  final TemaPainel? tema;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = this.tema;
+    if (tema == null) return child;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: tema.fundo,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: tema.borda),
+      ),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: tema.texto, fontFamily: tema.fonte),
+        child: IconTheme.merge(
+          data: IconThemeData(color: tema.suave),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 class _DashboardSignalCard extends StatelessWidget {
   final DashboardCardConfig card;
   final DashboardController controller;
   final bool isDarkMode;
+  final TemaPainel? tema;
   const _DashboardSignalCard({
     required this.card,
     required this.controller,
     required this.isDarkMode,
+    this.tema,
   });
 
   @override
@@ -223,7 +236,8 @@ class _DashboardSignalCard extends StatelessWidget {
         controller.catalog?.signals[card.signalKey] ??
         controller.catalog?.signals[DashboardController.commonBindings[card
             .signalKey]];
-    final color = Theme.of(context).colorScheme.primary;
+    final tema = this.tema;
+    final color = tema?.destaque ?? Theme.of(context).colorScheme.primary;
     final menu = PopupMenuButton<String>(
       tooltip: 'Configurar ${card.title}',
       icon: const Icon(Icons.more_vert, size: 17),
@@ -280,6 +294,7 @@ class _DashboardSignalCard extends StatelessWidget {
             isDarkMode: isDarkMode,
             available: available,
             decimals: card.decimals,
+            tema: tema,
           ),
           Positioned(
             top: 0,
@@ -292,8 +307,10 @@ class _DashboardSignalCard extends StatelessWidget {
       body = Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          border: Border.all(color: Theme.of(context).dividerColor),
+          color: tema?.superficie ?? Theme.of(context).colorScheme.surface,
+          border: Border.all(
+            color: tema?.borda ?? Theme.of(context).dividerColor,
+          ),
           borderRadius: BorderRadius.circular(13),
         ),
         child: Column(
@@ -322,9 +339,10 @@ class _DashboardSignalCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
+                color: tema?.destaque,
                 fontFamily: card.display == DashboardDisplay.odometer
                     ? 'monospace'
-                    : null,
+                    : tema?.fonte,
               ),
             ),
             if (reading?.label != null)

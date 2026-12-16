@@ -14,6 +14,9 @@ class PaginaLogs extends StatefulWidget {
   final Future<bool> Function(Uint8List bytes, String name, String mimeType)?
   onSaveFile;
 
+  /// Mostra o banner do piloto no fim da lista, longe das abas.
+  final bool mostrarAnuncio;
+
   const PaginaLogs({
     super.key,
     required this.logs,
@@ -25,6 +28,7 @@ class PaginaLogs extends StatefulWidget {
     required this.onDeleteLog,
     this.onExportDatabase,
     this.onSaveFile,
+    this.mostrarAnuncio = false,
   });
 
   @override
@@ -633,6 +637,8 @@ class _PaginaLogsState extends State<PaginaLogs> {
               _itemLog(context, palette, index),
               const SizedBox(height: 10),
             ],
+          const SizedBox(height: 18),
+          BannerPiloto(visivel: widget.mostrarAnuncio),
         ],
       ),
     );

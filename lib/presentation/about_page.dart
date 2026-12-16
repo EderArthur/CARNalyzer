@@ -3,7 +3,10 @@ part of '../main.dart';
 class PaginaSobre extends StatelessWidget {
   final VoidCallback? onVersao;
 
-  const PaginaSobre({super.key, this.onVersao});
+  /// Mostra o banner do piloto no fim da página, longe das abas.
+  final bool mostrarAnuncio;
+
+  const PaginaSobre({super.key, this.onVersao, this.mostrarAnuncio = false});
 
   Future<void> _abrirRepositorio(BuildContext context) async {
     final opened = await launchUrl(
@@ -217,6 +220,8 @@ class PaginaSobre extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             const CartaoTermos(),
+            const SizedBox(height: 28),
+            BannerPiloto(visivel: mostrarAnuncio),
           ],
         ),
       ),
