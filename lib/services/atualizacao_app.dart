@@ -6,28 +6,19 @@ import 'package:http/http.dart' as http;
 const versaoApp = '1.2.2';
 
 /// Número depois do + no `version` do pubspec.yaml.
-const buildApp = 16;
+const buildApp = 17;
 
 /*
-Quantas vezes esta versão já foi publicada. Fica em 1 numa versão nova e
-sobe quando uma correção é publicada por cima da mesma versão.
-*/
-const revisaoApp = 2;
-
-/// Texto da versão para mostrar na tela, como "1.2.2 (revisão 2)".
-String rotuloVersao(String versao, int? revisao) {
-  if (revisao == null || revisao <= 1) return versao;
-  return '$versao (revisão $revisao)';
-}
-
-/*
-Identifica o build instalado. Muda quando sai uma revisão da mesma versão,
-então as novidades aparecem de novo depois de atualizar.
+Identifica o build instalado. Muda quando uma correção é publicada por cima
+da mesma versão, então as novidades aparecem de novo depois de atualizar.
 */
 String get chaveVersaoApp => '$versaoApp+$buildApp';
 
-/// Versão instalada, pronta para mostrar.
-String get rotuloVersaoApp => rotuloVersao(versaoApp, revisaoApp);
+/*
+Versão instalada, pronta para mostrar. Uma correção publicada por cima da
+mesma versão não aparece para a pessoa: só o build muda.
+*/
+String get rotuloVersaoApp => versaoApp;
 
 const repositorioApp = 'EderArthur/CARNalyzer';
 
@@ -57,9 +48,6 @@ class VersaoPublicada {
   /// Build do APK publicado. Nulo nas versões publicadas antes da 1.2.2.
   final int? build;
 
-  /// Revisão da versão publicada, quando o rótulo do APK informa.
-  final int? revisao;
-
   final String linkPagina;
   final String? linkApk;
 
@@ -72,7 +60,6 @@ class VersaoPublicada {
   const VersaoPublicada({
     required this.versao,
     this.build,
-    this.revisao,
     required this.linkPagina,
     this.linkApk,
     this.notas = '',
@@ -96,25 +83,17 @@ class VersaoPublicada {
   /// Identifica esta publicação, mudando também quando só o build muda.
   String get chave => build == null ? versao : '$versao+$build';
 
-  String get rotulo => rotuloVersao(versao, revisao);
+  String get rotulo => versao;
 }
 
 /*
-Lê o rótulo do APK na release, por exemplo "CARNalyzer 1.2.2+16 (rev. 2)".
-Devolve o build e a revisão, ou nulos quando o rótulo não tem essa
-informação.
+Lê o build no rótulo do APK da release, por exemplo "CARNalyzer 1.2.2+17".
+Devolve nulo quando o rótulo não tem essa informação (publicações antigas).
 */
-({int? build, int? revisao}) lerRotuloApk(String? rotulo) {
-  if (rotulo == null) return (build: null, revisao: null);
-  final build = RegExp(r'\d+\.\d+\.\d+\+(\d+)').firstMatch(rotulo);
-  final revisao = RegExp(
-    r'rev[a-zãí.]*\s*(\d+)',
-    caseSensitive: false,
-  ).firstMatch(rotulo);
-  return (
-    build: build == null ? null : int.parse(build.group(1)!),
-    revisao: revisao == null ? null : int.parse(revisao.group(1)!),
-  );
+int? lerBuildDoRotulo(String? rotulo) {
+  if (rotulo == null) return null;
+  final achado = RegExp(r'\d+\.\d+\.\d+\+(\d+)').firstMatch(rotulo);
+  return achado == null ? null : int.parse(achado.group(1)!);
 }
 
 /// Compara "1.2.0" com "1.10.0" número a número. Ignora prefixo "v".
@@ -180,11 +159,9 @@ Future<VersaoPublicada> buscarUltimaVersao({
         }
       }
     }
-    final infoApk = lerRotuloApk(rotulo);
     return VersaoPublicada(
       versao: (json['tag_name'] as String).replaceFirst(RegExp(r'^[vV]'), ''),
-      build: infoApk.build,
-      revisao: infoApk.revisao,
+      build: lerBuildDoRotulo(rotulo),
       linkPagina: json['html_url'] is String
           ? json['html_url'] as String
           : linkDownloadApp,

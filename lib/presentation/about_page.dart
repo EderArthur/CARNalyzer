@@ -682,6 +682,15 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
     versao: widget.versao,
   );
 
+  /// Barra de rolagem sempre visível, para mostrar que há mais embaixo.
+  final _rolagem = ScrollController();
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
   /*
   Converte o markdown simples das notas. A parte de como instalar fica de
   fora, porque o botão de atualizar está logo atrás.
@@ -776,11 +785,17 @@ class _DialogoNovidadesState extends State<_DialogoNovidades> {
                     : 'Você está na versão $rotuloVersaoApp do CARNalyzer.',
               );
             }
-            return SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: itens,
+            return Scrollbar(
+              controller: _rolagem,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                controller: _rolagem,
+                padding: const EdgeInsets.only(right: 14),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: itens,
+                ),
               ),
             );
           },
