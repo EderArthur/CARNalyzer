@@ -67,8 +67,9 @@ class Atualizador extends ChangeNotifier {
         _arquivo = null;
       }
       disponivel = nova;
+      // Sem versão nova, o APK que ficou no cache já foi instalado e é apagado.
+      if (suportado) unawaited(_limparAntigos());
       if (disponivel != null && suportado) {
-        unawaited(_limparAntigos());
         if (await _arquivoCompleto(disponivel!) != null) {
           etapa = EtapaAtualizacao.pronta;
         } else if (etapa == EtapaAtualizacao.nenhuma && await _noWifi()) {

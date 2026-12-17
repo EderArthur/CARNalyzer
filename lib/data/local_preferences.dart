@@ -109,6 +109,13 @@ class PersistenciaLocal {
   /// Última versão nova que já virou notificação, para não avisar de novo.
   String? get versaoAvisada => _preferences.getString(_versaoAvisadaKey);
 
+  /// Relê do disco o que a verificação em segundo plano pode ter gravado.
+  Future<void> recarregar() async {
+    try {
+      await _preferences.reload();
+    } catch (_) {}
+  }
+
   Future<void> salvarVersaoAvisada(String versao) => _enqueueSave(
     'versão avisada',
     () => _preferences.setString(_versaoAvisadaKey, versao),

@@ -42,6 +42,7 @@ import 'models/vehicle_network_profile.dart';
 import 'services/can_telemetry_decoder.dart';
 import 'services/live_frame_buffer.dart';
 import 'services/aviso_versao.dart';
+import 'services/verificacao_fundo.dart';
 import 'services/atualizador.dart';
 import 'services/recursos.dart';
 import 'services/anuncios_config.dart';
@@ -278,6 +279,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   Timer? _fabTimer;
   bool _menuVisivel = false;
   AppLifecycleListener? _aoVoltar;
+  Timer? _verificacaoPeriodica;
   Completer<List<CodigoFalha>>? _leituraDtc;
   bool _modoDesenvolvedor = false;
   int _toquesVersao = 0;
@@ -350,6 +352,11 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
     // Ao voltar para o app, confere de novo (no máximo a cada 30 minutos).
     _aoVoltar = AppLifecycleListener(
       onResume: () => unawaited(_avisarVersaoNova(persistence)),
+    );
+    // Com o app aberto em outra tela ou minimizado, confere a cada 30 minutos.
+    _verificacaoPeriodica = Timer.periodic(
+      const Duration(minutes: 30),
+      (_) => unawaited(_avisarVersaoNova(persistence)),
     );
     final vehicle = persistence.carregarVeiculo();
     brand = vehicle.brand;
@@ -1335,6 +1342,8 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
 
   Future<void> _avisarVersaoNova(PersistenciaLocal persistencia) async {
     await AvisoVersao.iniciar();
+    unawaited(VerificacaoFundo.agendar());
+    await persistencia.recarregar();
     await AvisoVersao.verificar(
       jaAvisada: persistencia.versaoAvisada,
       salvarAvisada: persistencia.salvarVersaoAvisada,
@@ -1387,6 +1396,7 @@ class _ShellPrincipalState extends State<ShellPrincipal> {
   @override
   void dispose() {
     _aoVoltar?.dispose();
+    _verificacaoPeriodica?.cancel();
     AvisoVersao.pedidosNovidades.removeListener(_abrirNovidades);
     Atualizador.instancia.removeListener(_aoMudarAtualizacao);
     _simulator.stop();

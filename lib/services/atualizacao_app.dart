@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// Versão deste build. Mantenha igual ao `version` do pubspec.yaml.
-const versaoApp = '1.2.2';
+const versaoApp = '1.2.3';
 
 /// Número depois do + no `version` do pubspec.yaml.
-const buildApp = 17;
+const buildApp = 18;
 
 /*
 Identifica o build instalado. Muda quando uma correção é publicada por cima
