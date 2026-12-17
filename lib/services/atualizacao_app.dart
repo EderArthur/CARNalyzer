@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 const versaoApp = '1.2.3';
 
 /// Número depois do + no `version` do pubspec.yaml.
-const buildApp = 18;
+const buildApp = 19;
 
 /*
 Identifica o build instalado. Muda quando uma correção é publicada por cima
